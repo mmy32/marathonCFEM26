@@ -31,14 +31,20 @@ most concessions are PIK switches on loans still marked near par. The gain over 
 these, and it comes from the two PIK signs: a borrower that switched to PIK is likely to switch
 again (weakness 1).
 
-**Deliverables:** `scorecard_2026Q2.csv` (every accruing borrower ranked), `oos_performance.csv`
-(the performance table) and `scripts/run_model.py`, which rebuilds both from `FINAL_DATASET.csv`
-(itself built from the filings by `src/1_data_processing`).
+**Deliverables:** `scorecard_2026Q2_companies.csv` (every accruing company ranked once, duplicate
+names merged), `oos_performance.csv` (the performance table) and the code that rebuilds both from
+`FINAL_DATASET.csv` (itself built from the filings by `src/1_data_processing`):
+`scripts/run_company_list.py` for the list and `scripts/run_model.py` for the rest.
+`run_model.py` also writes `scorecard_2026Q2.csv`, the list before the merge. "Duplicate names"
+below explains the difference.
 
 ```
 python scripts/run_model.py            # about 15 minutes
 python scripts/run_model.py --cached   # reuse the saved panel (2 minutes less)
-python tests/test_model.py             # 43 tests (and tests/test_pik_metrics.py, 3)
+python scripts/run_company_list.py     # ranked list with each company once, about 3 minutes; --check
+                                       # (after run_model.py and run_risk_monitor.py) also compares
+                                       # the results with the names merged, 10-20 minutes
+python tests/test_model.py             # 46 tests (and tests/test_pik_metrics.py, 3)
 python scripts/check_look_ahead.py     # look-ahead check (section 6), about 8 minutes
 ```
 
@@ -376,8 +382,9 @@ chose the signs.
 ROC-AUC gain over the mark alone is +0.052, +0.051, +0.057, +0.080, +0.061 in the five development
 quarters, then +0.028 (2025Q3) and +0.022 (2025Q4, the test); every one clears zero. It is smaller
 in the latest quarters: the gain comes mostly from the PIK signs, and in 2025Q4 PIK was a weaker
-sign (borrowers with a PIK sign had events at 24%, against about 30% before) while non-accrual was
-a larger share of events. One quarter can detect a ROC-AUC gain of about 0.023 with 80% power.
+sign (borrowers with a PIK sign had events at 24%, against 28% in the development quarters) while
+non-accrual was a larger share of events. One quarter can detect a ROC-AUC gain of about 0.023
+with 80% power.
 
 **By kind of event** (`oos_auc_by_event.csv`). Each row ranks one kind of event against the 4,886
 borrowers of the test quarter with no event, the other events left out:
@@ -460,12 +467,19 @@ scores the 5,169 labelled borrowers, 89% of the 5,838 accruing in 2025Q4. Rankin
   where the mark has little to say.
 - **Unresolved exits rank between repaid and impaired,** as a mix of the two would.
 
-## 5. The scorecard for 2026Q2 (`scorecard_2026Q2.csv`)
+## 5. The scorecard for 2026Q2
 
-All 6,267 borrowers accruing in 2026Q2, ranked, with their probability and the signs behind it.
-About 410 events are expected in 2026Q3-Q4, 176 of them in the riskiest tenth. At the top: Rural
-Sourcing Holdings (94%: marked at 74, down 12 points this quarter and 25 over the year, just
-switched to PIK). This list itself is scored once 2026Q4 is filed.
+**The delivered list** (`scorecard_2026Q2_companies.csv`) ranks the 5,544 companies accruing in
+2026Q2, each once, with their probability, the signs behind it and their other names. Duplicate
+names are merged first ("Duplicate names" below), and the same five signs are refitted on the merged
+data (41,808 rows, 2,698 events). About 374 events are expected in 2026Q3-Q4, 155 of them in the
+riskiest tenth (554 companies, $59.1bn of $459.8bn). At the top: Rural Sourcing Holdings, now called
+Sparq (92%: marked at 77, down 10 points this quarter and 21 over the year, just switched to PIK).
+This list itself is scored once 2026Q4 is filed.
+
+**Before the merge** (`scorecard_2026Q2.csv`): 6,267 names, about 410 events expected, 176 of them in
+the riskiest tenth. Use the delivered list instead: 738 of these names repeat a company already on
+the list, and 22 belong to a company already on non-accrual.
 
 **The blind test is scored now** (`blind_test_2026Q1_scores.csv`). Every borrower accruing in
 2026Q1 (6,082) is ranked with today's coefficients: a fit on outcomes through 2026Q1, all of them
@@ -481,6 +495,100 @@ of 5,167, after PIK switches in 2024Q4 and 2025Q1) and 20th of 5,838 in 2025Q4; 
 it was in the riskiest 9%, 5% and 2%. First Brands Group, which collapsed in 2025Q3 with no PIK
 switch and no non-accrual before, was 738th of 5,404 (the riskiest 14%) in 2025Q2: a sudden
 event, missed. Ranks up to 2025Q2 come from the quarters that chose the signs.
+
+## Duplicate names (`borrower_aliases.csv`, `duplicate_check.csv`)
+
+Added on 2026-11-30. Lenders name one company in different ways: a brand (Fortra), a former name
+(HelpSystems), an acquisition vehicle (HS Purchaser), or the brand and the legal name together, as
+Apollo's BDCs often do (Box Partners BP Purchaser). The label review kept names apart unless the
+text proved they were one company. So of the 14,649 borrower names with funded debt, **3,080 (21%)
+are extra names** for 2,021 companies. Because the model treats each name as a borrower:
+
+- **The list before the merge repeats companies.** 738 of its 6,267 names (12%) repeat a company
+  already on it, and so do 67 of the 626 in the riskiest tenth (11%). HelpSystems is 25th, 32nd, 65th
+  and 70th.
+- **It ranks companies already on non-accrual.** 22 names belong to a company that another lender,
+  under another name, already has on non-accrual, including three of the first 13: SEKO (2nd), RQM+
+  (10th) and Signature Brands (13th).
+- **Outcomes are affected.** 17 of the 283 test events repeat another name of the same company, and
+  32 companies in the test have an event under one name but not under another. 1,492 of the 5,358
+  exits (28%) are companies still held under another name; exits have no label, so none was used as
+  a 0. The split barely changes: 75.1% repaid, 4.1% impaired and 20.8% unresolved with the names
+  merged, against 75.5%, 3.8% and 20.7%.
+- **Crowding is too low:** borrowers with two or more lender families carry 58% and 69% of debt in
+  2023Q1 and 2026Q2 with the names merged, against 49% and 61%. The rise is about the same. With
+  six or more families, it is 14% and 25%, against 9% and 19%, so that share no longer doubles.
+- **Two case studies had wrong lender facts.** First Brands left out Great Elm ($23M, filed as
+  "First Brands, Inc."): in 2025Q2, 16 BDCs from 15 families held $251M, not 15, 14 and $228M. For
+  WebPT, a change of name made Ares's subordinated loan look like a new $79M position (docs/13). The
+  ranks in `case_study_ranks.csv` use each borrower's own name. With the names merged, the pattern
+  is the same: all but First Brands are in the riskiest 3%, each in the same quarter as before.
+
+**How names were matched.** `src/9_prediction/borrower_aliases.csv` has one row per extra name, with
+its company and how it was matched. Names alone never merge two borrowers: the loans must match too,
+apart from the last row.
+
+| `match` | Rule | Extra names |
+|---|---|---|
+| same loan | Similar names or initials, or one name written in the other's filing text. In the quarters both report: the same maturity date and spread (within 1 bp) in at least a quarter of them, or the same date and a spread within 50 bp (filers add credit adjustments of 10-43 bp) in at least half. Typical marks within 6 points | 2,426 |
+| loan carried over | One BDC's loan ends under one name and continues under the other within two quarters: same maturity date, spread within 1 bp, par within 3% | 317 |
+| same loan to the month | Near-identical names, or one inside the other, and a maturity within 31 days (some filers give only the month) in at least half of the quarters both report | 238 |
+| different name, same loan | Found without names, from two or more shared maturities, a shared low mark, or the same interest rate in several quarters, then reviewed one by one | 91 |
+| checked by hand | Confirmed from the filing text, a lender's own rename or public sources (TMK Hawk Parent is TriMark) | 8 |
+
+Each extra name shows its strongest match. Every pair with weaker evidence was read by hand, as was
+every group with several names on the 2026Q2 list at the time. A random sample of 80 of the other
+pairs, read later, had no errors. Deliberately not merged: CLOs and securitizations, vehicles that
+differ only by a number (unless they clearly share one loan), CoreWeave's separate borrowing
+vehicles, owners and lenders used as labels (KKR, Blackstone), and look-alikes (Comprehensive
+EyeCare Partners and EyeCare Partners). **It is a lower bound:** a company that lenders name
+differently and whose loans could not be matched stays split. One possible example is Candle Media
+(305th), whose loan terms match those of Aventine Holdings, which is on non-accrual. Public sources
+did not confirm it, so the two stay apart.
+
+**How much it matters** (`duplicate_check.csv`, from `run_company_list.py --check`):
+
+| | Names (published) | Names merged |
+|---|---|---|
+| Test: borrowers, events | 5,169, 283 | 4,715, 268 |
+| Test ROC-AUC: scorecard, mark alone | 0.753, 0.731 | 0.756, 0.729 |
+| Gain over the mark, test | +0.022 [0.002, 0.041] | +0.027 [0.006, 0.052] |
+| Gain over the mark, all seven quarters | +0.048 [0.036, 0.063] | +0.054 [0.039, 0.069] |
+| Gain on non-accrual, test | +0.000 [−0.015, 0.018] | −0.007 [−0.020, 0.007] |
+| Gain on concessions, test | +0.032 [0.004, 0.061] | +0.042 [0.013, 0.080] |
+| Gain on events first seen at t + 2, test | +0.033 [−0.001, 0.070] | +0.048 [0.012, 0.093] |
+| Share of events in the riskiest fifth: scorecard, mark alone | 60.4%, 56.2% | 61.2%, 54.9% |
+| Gain in the riskiest fifth, points | +4.2 [0.0, 8.3] | +6.3 [2.3, 10.7] |
+| Realized / predicted events | 0.83 | 0.83 |
+| Signs kept by the rule | the five | the same five |
+| Odds ratios: PIK switch this quarter, in the past year | 4.33, 3.94 | 4.37, 4.09 |
+| Odds ratios: mark 10 points higher, 5-point fall this quarter, 5-point fall over the year | 0.51, 1.14, 1.32 | 0.51, 1.13, 1.30 |
+
+**The model is nearly the same.** `run_model.py`, its saved fit and its results are unchanged. The
+current list uses the same five signs, caps and logistic regression, refitted on the merged data. No
+coefficient moves by more than half of its standard error, and all stay inside their published 95%
+intervals. Scoring the merged companies with the published coefficients keeps all of the top ten and
+98% of the riskiest tenth, so the list changed because of the merge, not the refit.
+
+The results hold, and most of the gains over the mark come out slightly larger. On non-accrual, the
+two still tie. Two conclusions change, both in the scorecard's favour: the gains in the riskiest
+fifth and on events first seen at t + 2, whose intervals included zero, now clear it.
+
+The criteria were written down before any of this was run, but the list of names grew afterwards as
+the checks found more. They said to fix the data if repeats were 5% or more of the riskiest tenth,
+or of the test events, or if a headline result moved by 0.005 ROC-AUC or crossed a significance
+line. Repeats are 11% and 6%, so the list is fixed.
+
+**What uses the merged names, and what does not:**
+
+- **The delivered list does.** By 2026Q2 everything used to match the names was public.
+- **The published test and the saved blind-test scores do not.** The names were matched using
+  filings from every quarter, including the test window, so the merged test shows how sensitive the
+  results are; it does not replace the test. Nor should better numbers seen after the test replace
+  the published ones.
+- **The blind test should run on the saved scores first.** It stops if a refit no longer reproduces
+  them, and merging would change the fit. Afterwards, merge the names in the dataset and rerun
+  everything, including the index, the warning signs and the case studies.
 
 ## Weaknesses and limitations
 
@@ -571,7 +679,8 @@ touched exits and the equity swaps only, never a sign or a fitted label.
 
 - **Labels made once over all quarters.** Borrower names, seniority and sectors were labelled
   over all quarters before FINAL_DATASET, and the BDC-to-manager-family map is today's. These
-  decide which rows are one borrower; they do not move a mark or a flag.
+  decide which rows are one borrower; they do not move a mark or a flag. The merged names of the
+  delivered list also use every quarter ("Duplicate names").
 - **Choices made after seeing the test** (weakness 3).
 
 ---

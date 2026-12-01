@@ -41,11 +41,16 @@ Code: `src/8_risk_monitor/distress_event_study.py`. Reads only `FINAL_DATASET.cs
 ## Case studies
 
 **WebPT** (healthcare software). This case has the widest lender disagreement in the set. In
-2026Q2 Golub marks it 67-68 and has it on non-accrual, while Goldman Sachs, Ares and Monroe mark
-it 80-81 and keep it accruing. Dispersion has widened since late 2024 (std of family marks 0.02
-to 0.11, with a dip in 2026Q1). PIK appeared in 2026Q1, with none before, and is now 67% of the
-coupon. It has four lender families and seven BDCs; Ares added $79m in 2026Q2. The price slid
-from 0.98 to 0.84.
+2026Q2 Golub marks the shared first-lien loan 68 and has it on non-accrual, while Goldman Sachs and
+Monroe mark it 80 and keep it accruing. Dispersion has widened since late 2024 (std of family marks
+0.02 to 0.11, with a dip in 2026Q1). PIK appeared on this loan in 2026Q1, with none before, and is
+31% of its coupon. It has four lender families and seven BDCs. The price slid from 0.98 to 0.84.
+
+The largest lender, Ares, holds a different loan: $79m of subordinated debt (13.25%, all PIK),
+marked 81. It has held this loan since 2024Q2 and filed it under the name `WEBPT AND WPT
+INTERMEDIATE HOLDCO` until 2026Q2. In the `WEBPT` rows it therefore looks like a new $79m position
+in 2026Q2, and that quarter's 67% PIK share and 0.84 price mix the two loans (docs/14, "Duplicate
+names"). The chart leaves Ares out (`charts.CASE_SKIP`).
 
 **BVI Medical** (healthcare). Lenders crowded in quickly: one lender family in 2024Q3, four
 (seven BDCs) by 2026Q2, and BDC exposure up from $23m to $464m. It is 7% of CCS IX Portfolio

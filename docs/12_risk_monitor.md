@@ -40,7 +40,10 @@ about 10%: it says who is in the tail, not whether the tail grows.
 | 6+ | 1.0% | 2.7% | 8.7% | 18.8% |
 
 The far tail moved most: borrowers with six or more lender families hold 19% of BDC-held par,
-up from 9%.
+up from 9%. Duplicate names make these shares too low (docs/14, "Duplicate names"). With the names
+merged, borrowers with two or more families rise from 25% to 33% of borrowers and from 58% to 69% of
+par. Those with six or more rise from 14% to 25% of par, which is less than double
+(`outputs/model/duplicate_check.csv`).
 
 **Disagreement on value** (`V1_range`: the par-weighted range of the families' marks on loans held
 by 2+ families; only those borrowers, 25% of all), cents per dollar owed:

@@ -188,6 +188,10 @@ From `AUDIT_SUMMARY.md`:
 | Seniority | 444,436 | 54,431 | 3,432 | 120,880 `OTHER_UNKNOWN` |
 | Sector | 322,241 | 180,058 replaced in total | — | 42,256 unresolved |
 
+Names were kept apart unless the identifier text proved they were one company. About one in five
+borrower names with funded debt is an extra name for a company that is also there under another
+name. docs/14, "Duplicate names", explains how they were found and how much they matter.
+
 ---
 
 ## Columns

@@ -27,6 +27,13 @@ about 0.5), so the risk monitor ranks crowding within size fifths.
 
 **Limitations.**
 
+- Some borrower names are one company (docs/14, "Duplicate names"). A company that two lenders name
+  differently looks like two borrowers with one lender each, so crowding is too low. With the names
+  merged, borrowers with two or more families carry 58% of BDC-held debt in 2023Q1 and 69% in 2026Q2,
+  against 49% and 61% here, and those with six or more carry 14% and 25%, against 9% and 19%
+  (`outputs/model/duplicate_check.csv`). The rise in percentage points is about the same. Integrity
+  Marketing is still the most widely held, with 43 BDCs and 19 families (tied on families with
+  Galway Borrower, which has 40 BDCs).
 - Crowding is borrower-level: two families in different tranches of one borrower (a first lien
   and a second lien) count as sharing it.
 - The family map is built from filing names; a BDC whose name shows no manager is its own family.

@@ -25,11 +25,15 @@ pip install -r requirements.txt
 ```
 
 The data is not in the repo; it is shared separately. Put `FINAL_DATASET.csv` (291 MB) in
-`data/final_dataset/`, then run from the project root:
+`data/final_dataset/`, and the small `data/universe/` and `data/reference/` files (in the shared
+input files table below) at their paths. `run_model.py` stops without
+`data/universe/BDC_filings_2001_present.csv`. Then run from the project root:
 
 ```
 python scripts/run_model.py                                 # early-warning scorecard (docs/14), about 15 minutes
 python scripts/run_risk_monitor.py                          # warning signs and BDC exposure, about 3 minutes
+python scripts/run_company_list.py --check                  # ranked list with each company once (docs/14), 10-20 minutes;
+                                                            # needs the two runs above (without --check: 3 minutes, needs neither)
 python scripts/run_distress_event_study.py                  # case studies, about 3 minutes
 python src/2_index_construction/index_construction.py       # loan index vs CDLI
 python src/1_data_processing/bdc_growth.py                  # BDC growth
@@ -72,6 +76,7 @@ python src/1_data_processing/dataset_overview.py            # dataset summary
 | 9-10, 13, 24 Case studies | `scripts/run_distress_event_study.py` | `risk_monitor/distress/case_studies/` |
 | 11-15 Warning signs, BDC exposure | `scripts/run_risk_monitor.py` | `risk_monitor/signals/` |
 | Early-warning model | `scripts/run_model.py` | `model/` |
+| Final presentation: ranked list with each company once, and the check on duplicate names | `scripts/run_company_list.py --check` | `model/scorecard_2026Q2_companies.csv`, `duplicate_check.csv` |
 
 Not produced by code: slide 2 (the Federal Reserve's chart), slide 7's "~96% private" (a separate
 LLM check) and slide 24's news sources. On slide 6, "2,021 read" is the parsed-filings total

@@ -31,6 +31,9 @@ CASE_NAMES = {"WEBPT": "WebPT", "BVI MEDICAL": "BVI Medical", "LOGRHYTHM": "LogR
 # Borrowers drawn with a par-weighted average across the lender families shown (midterm slide 10):
 # the families become faded lines and the average is the bold orange line.
 CASE_AVERAGE = {"MEDALLIA"}
+# Families left out of a case chart because they hold a different loan. Ares holds a subordinated
+# loan to WebPT. It filed it under another name before 2026Q2, so it would look like a new lender.
+CASE_SKIP = {"WEBPT": {"Ares"}}
 # Case studies on the poster: also drawn at the poster's size by case_marks_poster, whose legend
 # uses these shorter family names.
 POSTER_CASES = {"MEDALLIA"}
@@ -53,10 +56,11 @@ def _spread(ys, gap):
 def _case_families(lenders: pd.DataFrame, borrower: str, start: str, max_families: int):
     """The lender families a case chart draws for one borrower: (each family's par-weighted mark by
     quarter, the families in drawing order, the quarters, the family with the lowest latest mark).
-    Left out: positions under $1M held at exactly par (usually undrawn revolvers), families that no
-    longer hold it, families averaging under $0.5M, and beyond the `max_families` largest (plus the
-    lowest)."""
+    Left out: families in CASE_SKIP, positions under $1M held at exactly par (usually undrawn
+    revolvers), families that no longer hold it, families averaging under $0.5M, and beyond the
+    `max_families` largest (plus the lowest)."""
     d = lenders[(lenders["borrower"] == borrower.upper()) & (lenders["cal_q"] >= start)].copy()
+    d = d[~d["family"].isin(CASE_SKIP.get(borrower.upper(), set()))]
     d = d[~((d["mark"] >= 0.999) & (d["par"] < 1e6))]
     d["w"] = d["par"] * d["mark"]
     g = d.groupby(["family", "cal_q"]).agg(par=("par", "sum"), w=("w", "sum"), na=("non_accrual", "max")).reset_index()
