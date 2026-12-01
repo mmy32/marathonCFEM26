@@ -22,6 +22,12 @@ Code: `src/8_risk_monitor/distress_event_study.py`. Reads only `FINAL_DATASET.cs
   quarter), `<name>_lenders.csv` (each BDC's family, type, par, its mark, the loan's weight in
   its book, PIK rate and non-accrual) and `<name>_marks.png`, plus all cases combined. Add a row
   to the reference file to add a case.
+- A lender's mark uses only the rows the model would price (`tranches.price_rule`; `fv_px` and
+  `par_px` in the lender files). Until 2026-11-30 it used every row, so undrawn commitments, which
+  have par but no cost, lowered some marks. In 2026Q2 that made WebPT at Goldman Sachs 80, not 87,
+  and at Monroe 80, not 89, and BVI Medical at OHA 77, not 84. The Medallia, Athletico and Premier
+  Imaging charts did not change. The chart titles say "same loan" except for First Brands, whose
+  lenders hold different mixes of first and second liens (`charts.CASE_MIXED`).
 - `medallia_marks_poster.png` is the Medallia chart at the size it is placed on the poster (4.0 x
   1.62 inches, every label at 7.5 pt in Arial, `charts.POSTER_FONT`), with the legend beside the
   plot and no title; insert it at 100%. `charts.POSTER_CASES` lists the cases drawn this way.
@@ -42,7 +48,7 @@ Code: `src/8_risk_monitor/distress_event_study.py`. Reads only `FINAL_DATASET.cs
 
 **WebPT** (healthcare software). This case has the widest lender disagreement in the set. In
 2026Q2 Golub marks the shared first-lien loan 68 and has it on non-accrual, while Goldman Sachs and
-Monroe mark it 80 and keep it accruing. Dispersion has widened since late 2024 (std of family marks
+Monroe mark it 87 and 89 and keep it accruing, a gap of 20 points. Dispersion has widened since late 2024 (std of family marks
 0.02 to 0.11, with a dip in 2026Q1). PIK appeared on this loan in 2026Q1, with none before, and is
 31% of its coupon. It has four lender families and seven BDCs. The price slid from 0.98 to 0.84.
 
@@ -54,8 +60,8 @@ names"). The chart leaves Ares out (`charts.CASE_SKIP`).
 
 **BVI Medical** (healthcare). Lenders crowded in quickly: one lender family in 2024Q3, four
 (seven BDCs) by 2026Q2, and BDC exposure up from $23m to $464m. It is 7% of CCS IX Portfolio
-Holdings' book, 3.5% of APS BDC's and 2.8% of Diameter's. Marks range from 77 (APS) and 84 (Ares)
-to 93 (Crescent, CCS) and have widened for four quarters. Every tranche carries a 5% PIK
+Holdings' book, 3.5% of APS BDC's and 2.8% of Diameter's. Marks range from 84 (Ares, and OHA
+through APS) to 93 (Crescent, CCS) and have widened for four quarters. Every tranche carries a 5% PIK
 component. It is not yet on non-accrual; its price fell from 0.97 to 0.86 in two quarters.
 
 **Medallia** (software; the benchmark case). It had seven lender families, was up to 6% of a

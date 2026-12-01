@@ -42,8 +42,9 @@ below explains the difference.
 python scripts/run_model.py            # about 15 minutes
 python scripts/run_model.py --cached   # reuse the saved panel (2 minutes less)
 python scripts/run_company_list.py     # ranked list with each company once, about 3 minutes; --check
-                                       # (after run_model.py and run_risk_monitor.py) also compares
-                                       # the results with the names merged, 10-20 minutes
+                                       # (after run_model.py, run_risk_monitor.py and
+                                       # index_construction.py) also compares the results with
+                                       # the names merged, 10-20 minutes
 python tests/test_model.py             # 46 tests (and tests/test_pik_metrics.py, 3)
 python scripts/check_look_ahead.py     # look-ahead check (section 6), about 8 minutes
 ```
@@ -518,6 +519,15 @@ are extra names** for 2,021 companies. Because the model treats each name as a b
 - **Crowding is too low:** borrowers with two or more lender families carry 58% and 69% of debt in
   2023Q1 and 2026Q2 with the names merged, against 49% and 61%. The rise is about the same. With
   six or more families, it is 14% and 25%, against 9% and 19%, so that share no longer doubles.
+- **BDC exposure is too low, and one of its trends is wrong** (docs/12). In 2026Q2, 31% of BDCs
+  have over 20% of their portfolio in flagged borrowers with the names merged, the highest in the
+  sample, against 23% here. The share with over 5% in one flagged borrower is 12% in 2024Q1
+  and 11% in 2026Q2, so it has not grown (9% and 11% here).
+- **The index, disagreement and PIK barely change.** The index's correlation with the CDLI is
+  94.4% instead of 94.6%, and its tracking error 0.42% instead of 0.41%. From 2025Q4 to
+  2026Q2, the 90th-percentile gap by debt rises from 4.0 to 6.8 cents (3.5 to 6.3 here). From
+  2023Q1 to 2026Q2, borrowers paying over half in kind rise from 3.2% to 4.7% (3.1% to 4.5%
+  here).
 - **Two case studies had wrong lender facts.** First Brands left out Great Elm ($23M, filed as
   "First Brands, Inc."): in 2025Q2, 16 BDCs from 15 families held $251M, not 15, 14 and $228M. For
   WebPT, a change of name made Ares's subordinated loan look like a new $79M position (docs/13). The

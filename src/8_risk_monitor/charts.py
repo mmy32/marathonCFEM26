@@ -34,6 +34,9 @@ CASE_AVERAGE = {"MEDALLIA"}
 # Families left out of a case chart because they hold a different loan. Ares holds a subordinated
 # loan to WebPT. It filed it under another name before 2026Q2, so it would look like a new lender.
 CASE_SKIP = {"WEBPT": {"Ares"}}
+# Borrowers whose charted families hold different loans, so the chart does not say "same loan":
+# First Brands' hold different mixes of first and second liens.
+CASE_MIXED = {"FIRST BRANDS GROUP"}
 # Case studies on the poster: also drawn at the poster's size by case_marks_poster, whose legend
 # uses these shorter family names.
 POSTER_CASES = {"MEDALLIA"}
@@ -56,11 +59,13 @@ def _spread(ys, gap):
 def _case_families(lenders: pd.DataFrame, borrower: str, start: str, max_families: int):
     """The lender families a case chart draws for one borrower: (each family's par-weighted mark by
     quarter, the families in drawing order, the quarters, the family with the lowest latest mark).
-    Left out: families in CASE_SKIP, positions under $1M held at exactly par (usually undrawn
-    revolvers), families that no longer hold it, families averaging under $0.5M, and beyond the
-    `max_families` largest (plus the lowest)."""
+    Only the par that can be priced counts (par_px; undrawn commitments do not). A quarter without
+    a mark is a gap in the family's line. Left out: families in CASE_SKIP, positions under $1M held
+    at exactly par, families with no mark in the latest quarter, families averaging under $0.5M,
+    and beyond the `max_families` largest (plus the lowest)."""
     d = lenders[(lenders["borrower"] == borrower.upper()) & (lenders["cal_q"] >= start)].copy()
     d = d[~d["family"].isin(CASE_SKIP.get(borrower.upper(), set()))]
+    d["par"] = d["par_px"]
     d = d[~((d["mark"] >= 0.999) & (d["par"] < 1e6))]
     d["w"] = d["par"] * d["mark"]
     g = d.groupby(["family", "cal_q"]).agg(par=("par", "sum"), w=("w", "sum"), na=("non_accrual", "max")).reset_index()
@@ -68,7 +73,7 @@ def _case_families(lenders: pd.DataFrame, borrower: str, start: str, max_familie
     size = g.groupby("family")["par"].mean()
     g = g[g["family"].isin(size[size >= 5e5].index)]
     qs = sorted(g["cal_q"].unique())
-    g = g[g["family"].isin(g.loc[g["cal_q"] == qs[-1], "family"])]     # still holds it in the latest quarter
+    g = g[g["family"].isin(g.loc[(g["cal_q"] == qs[-1]) & g["mark"].notna(), "family"])]     # still marks it in the latest quarter
     qs = sorted(g["cal_q"].unique())
     last = g[g["cal_q"] == qs[-1]].sort_values("mark")
     low = last["family"].iloc[0]
@@ -136,7 +141,8 @@ def case_marks(lenders: pd.DataFrame, borrower: str, path, start: str = "2024Q4"
     if average:
         subtitle = "par-weighted value of its loan"
     else:
-        subtitle = "same loan, different values" if len(fams) > 1 else "value of its loan"
+        subtitle = ("each lender's average mark" if borrower.upper() in CASE_MIXED else
+                    "same loan, different values" if len(fams) > 1 else "value of its loan")
     fig.text(0.02, 0.965, f"{title}: {subtitle}", ha="left", va="top", fontsize=13, color=INK, weight="bold")
     note = (f"Hollow circle = lender has stopped counting the interest as income (non-accrual). "
             f"Label: latest value (par held, {qs[-1]}).")

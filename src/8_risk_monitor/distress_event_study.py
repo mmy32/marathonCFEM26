@@ -7,6 +7,8 @@ import numpy as np
 import pandas as pd
 import polars as pl
 
+from tranches import price_rule
+
 MAX_PRICE = 1.5
 
 
@@ -77,8 +79,9 @@ CASE_QUARTERLY_COLS = ["borrower", "cal_q", "sector", "price", "C1_families", "C
 def case_study_tables(b: pd.DataFrame, rows: pl.DataFrame, borrowers, bdc_names: dict | None = None):
     """For each case borrower: (quarterly signal path from the borrower-quarter panel,
     lender-level detail from FINAL_DATASET). Lender detail is one row per quarter x BDC: manager
-    family, BDC type, par, cost, fair value, that BDC's mark (FV / par), the borrower's weight in
-    the BDC's book (cost / the BDC's total cost), par-weighted PIK rate, any non-accrual flag."""
+    family, BDC type, par, cost, fair value, that BDC's mark (FV / par on the rows the model would
+    price, tranches.price_rule: fv_px and par_px), the borrower's weight in the BDC's book (cost /
+    the BDC's total cost), par-weighted PIK rate, any non-accrual flag."""
     names = [n.strip().upper() for n in borrowers]
     quarterly = b[b["borrower"].isin(names)].sort_values(["borrower", "qsort"])
     quarterly = quarterly[[c for c in CASE_QUARTERLY_COLS if c in quarterly.columns]]
@@ -88,11 +91,14 @@ def case_study_tables(b: pd.DataFrame, rows: pl.DataFrame, borrowers, bdc_names:
     r["borrower"] = r["borrower_canonical"].astype(str).str.strip().str.upper()
     r = r[r["borrower"].isin(names)].copy()
     r["_pik_par"] = r["PIK_Final"].fillna(0) * r["PAR"].fillna(0)
+    ok = (r["PAR"] > 0) & price_rule(r)[1]          # without undrawn commitments, whose par was never lent
+    r["_fv_px"], r["_par_px"] = r["FV"].where(ok, 0.0), r["PAR"].where(ok, 0.0)
     lenders = (r.groupby(["borrower", "cal_q", "cik", "family", "bdc_type"], dropna=False)
-                .agg(par=("PAR", "sum"), cost=("COST", "sum"), fv=("FV", "sum"), _pik_par=("_pik_par", "sum"),
+                .agg(par=("PAR", "sum"), cost=("COST", "sum"), fv=("FV", "sum"), fv_px=("_fv_px", "sum"),
+                     par_px=("_par_px", "sum"), _pik_par=("_pik_par", "sum"),
                      non_accrual=("non_accrual", "max"), positions=("FV", "size"))
                 .reset_index())
-    lenders["mark"] = (lenders["fv"] / lenders["par"]).where(lenders["par"] > 0)
+    lenders["mark"] = (lenders["fv_px"] / lenders["par_px"]).where(lenders["par_px"] > 0)
     lenders["pik_rate"] = (lenders.pop("_pik_par") / lenders["par"]).where(lenders["par"] > 0)
     lenders["weight_in_bdc_book"] = [c / totals.get((k, q), np.nan) for c, k, q in
                                      zip(lenders["cost"], lenders["cik"], lenders["cal_q"])]

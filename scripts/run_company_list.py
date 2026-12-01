@@ -11,11 +11,11 @@ the companies of the latest quarter with the same five signs, refitted on the me
 outputs/model/scorecard_2026Q2_companies.csv. run_model.py, its test and the saved blind-test
 scores do not use the merged names.
 
---check also reruns the fit, the sign rule, the out-of-sample test and the midterm's crowding
-measure on the merged data, beside the saved results (run run_model.py and run_risk_monitor.py
-first), and writes outputs/model/duplicate_check.csv. It shows how far the duplicates move the
-results. It is not a second test: the names were matched using every quarter, including the
-test's. About 3 minutes, or 10 to 20 with --check."""
+--check also reruns the fit, the sign rule, the out-of-sample test, the index and the midterm's
+warning signs on the merged data, beside the saved results (run run_model.py, run_risk_monitor.py
+and index_construction.py first), and writes outputs/model/duplicate_check.csv. It shows how far
+the duplicates move the results. It is not a second test: the names were matched using every
+quarter, including the test's. About 3 minutes, or 10 to 20 with --check."""
 from __future__ import annotations
 
 import argparse
@@ -29,19 +29,21 @@ import polars as pl
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src" / "1_data_processing"))
-from paths import FINAL_DIR, MODEL_DATA_DIR, MODEL_DIR, RISK_MONITOR_DIR, add_code_dirs_to_path  # noqa: E402
+from paths import FINAL_DIR, INDEX_PLOTS_DIR, MODEL_DATA_DIR, MODEL_DIR, REFERENCE_DIR, RISK_MONITOR_DIR, \
+    add_code_dirs_to_path  # noqa: E402
 add_code_dirs_to_path()
 
 import analysis as A  # noqa: E402
+import index_construction as I  # noqa: E402
+import signal_tails as S  # noqa: E402
 from common import company_names, load_aliases, q_sort  # noqa: E402
 from config import HORIZON, SCORE_Q, TEST_QS, TRAIN_END  # noqa: E402
 from distress_event_study import borrower_quarter_panel  # noqa: E402
 from frames import model_frame  # noqa: E402
 from models.logit import coefficient_table, table_probabilities  # noqa: E402
-from monitor_panel import build_monitor_panel  # noqa: E402
+from monitor_panel import build_monitor_panel, merge_names  # noqa: E402
 from panel import build_model_panel, event_counts, unlabelled_exits  # noqa: E402
 from run_model import CONTEXT  # noqa: E402
-from signal_tails import crowding_distribution  # noqa: E402
 from specs import BASELINE, CANDIDATES, SCORECARD, SIGN_NAMES  # noqa: E402
 from tranches import PAR_RAW  # noqa: E402
 
@@ -133,10 +135,44 @@ def crowding(dist: pd.DataFrame) -> list[tuple]:
     return out
 
 
-def check(m: pd.DataFrame, card: pd.DataFrame, crowd: pd.DataFrame, aliases: dict[str, str]) -> pd.DataFrame:
+def warning_signs(disp: pd.DataFrame, tail: pd.DataFrame, exposure: pd.DataFrame) -> list[tuple]:
+    """Disagreement, PIK and BDC exposure in the quarters the report compares, as (measure, value,
+    low, high), from signal_tails.disagreement_percentiles, warning_tail and exposure_by_quarter."""
+    gap, e = disp.set_index("cal_q")["p90_dollars"], exposure.set_index("cal_q")
+    pik = tail[tail["sign"] == "pik_half"].set_index("cal_q")["share"]
+    out = [(f"disagreement: 90th-percentile gap by debt, {q}", gap[q]) for q in ("2025Q4", "2026Q2")]
+    out += [(f"PIK: share of borrowers paying over half in kind, {q}", pik[q]) for q in ("2023Q1", "2026Q2")]
+    out += [(f"exposure: {what}, {q}", e[col][q]) for what, col, qs in
+            (("a BDC's median share in flagged borrowers", "median_exposure", ("2026Q2",)),
+             ("share of BDCs above 20% in flagged borrowers", "share_over_line", ("2024Q4", "2025Q4", "2026Q2")),
+             ("share of BDCs above 5% in one flagged borrower", "share_single_name_over", ("2024Q1", "2026Q2")))
+            for q in qs]
+    return [(k, v, np.nan, np.nan) for k, v in out]
+
+
+def index_stats(aliases: dict[str, str]) -> pd.DataFrame:
+    """index_vs_cdli_stats.csv (all loans against the CDLI, senior loans against the CDLI-S), built
+    as index_construction.py builds it, with the names merged."""
+    df = I.compute_final_interest_rates(merge_names(I.load_and_prepare_investment_data(str(FINAL_CSV)), aliases))
+    flows = I.compute_position_level_flows(df, I.qsort_expr, I.safe_div)
+    senior = flows.filter(pl.col("instrument_seniority").is_in(I.SENIOR_LOANS))
+    return pd.DataFrame([I.benchmark_stats(I.compute_flow_based_market_index(I.compute_market_weights(f, I.safe_div)),
+                                           str(REFERENCE_DIR / bench), "", "")
+                         for f, bench in ((flows, "cdli.csv"), (senior, "cdli-s.csv"))])
+
+
+def index_rows(t: pd.DataFrame) -> list[tuple]:
+    """The index's fit with its benchmarks, as (measure, value, low, high). t: index_stats."""
+    return [(f"index: {what}, {loans}", t[col].iloc[i], np.nan, np.nan)
+            for i, loans in enumerate(("all loans and the CDLI", "senior loans and the CDLI-S"))
+            for what, col in (("correlation", "correlation"), ("tracking error a year", "tracking_error_ann"))]
+
+
+def check(m: pd.DataFrame, card: pd.DataFrame, signs: dict, index: pd.DataFrame, aliases: dict[str, str]) -> pd.DataFrame:
     """The saved results (names) beside the same results with the names merged (companies): the
-    list, the sample, the fitted scorecard, the exits, the sign rule, the test and crowding.
-    m: the merged panel; card and crowd: its list and its crowding distribution."""
+    list, the sample, the fitted scorecard, the exits, the sign rule, the test, crowding and the
+    other warning signs, and the index. m: the merged panel; card, signs and index: its list, its
+    warning-sign tables (main) and its index_stats."""
     train_end, score_q = q_sort(TRAIN_END), q_sort(SCORE_Q)
     roll = A.rolling(m, score_q - HORIZON)
     sel = A.sign_selection(roll, train_end)
@@ -169,8 +205,14 @@ def check(m: pd.DataFrame, card: pd.DataFrame, crowd: pd.DataFrame, aliases: dic
     merged += exit_shares(unlabelled_exits(m[m["qsort"] <= score_q]))
     saved += measures(*[pd.read_csv(MODEL_DIR / f"{f}.csv")
                         for f in ("sign_selection", "oos_performance", "oos_benchmarks", "oos_auc_by_event")])
-    saved += crowding(pd.read_csv(RISK_MONITOR_DIR / "signals" / "crowding_distribution.csv"))
-    merged += measures(sel, perf, A.benchmark_comparison(win), A.auc_by_event(win)) + crowding(crowd)
+    merged += measures(sel, perf, A.benchmark_comparison(win), A.auc_by_event(win))
+    old = {k: pd.read_csv(RISK_MONITOR_DIR / "signals" / f"{f}.csv") for k, f in
+           (("crowd", "crowding_distribution"), ("disp", "disagreement_percentiles"), ("tail", "warning_tail_summary"),
+            ("exposure", "bdc_exposure_by_quarter"))}
+    for out, t in ((saved, old), (merged, signs)):
+        out += crowding(t["crowd"]) + warning_signs(t["disp"], t["tail"], t["exposure"])
+    saved += index_rows(pd.read_csv(INDEX_PLOTS_DIR / "index_vs_cdli_stats.csv"))
+    merged += index_rows(index)
     cols = ["measure", "{}", "{}_lo", "{}_hi"]
     a, b = [pd.DataFrame(r, columns=[c.format(k) for c in cols]) for r, k in ((saved, "names"), (merged, "companies"))]
     return a.merge(b, on="measure", validate="one_to_one")
@@ -192,8 +234,13 @@ def main(run_check: bool = False):
     print(f"{len(card):,} companies ranked, {(card['names'] > 1).sum():,} of them under several names -> {out.name}")
     print(card.head(15)[["rank", "borrower", "probability", "price", "fv_debt", "names", "also_named"]].round(3).to_string(index=False))
     if run_check:
-        print("Sign rule, test and crowding on the merged data ...")
-        t = check(m, card, crowding_distribution(borrower_quarter_panel(tr, rows)), aliases)
+        print("Warning signs, index, fit, sign rule and test on the merged data ...")
+        b = borrower_quarter_panel(tr, rows)
+        flags, _ = S.warning_flags(b)
+        signs = {"crowd": S.crowding_distribution(b), "disp": S.disagreement_percentiles(b), "tail": S.warning_tail(flags),
+                 "exposure": S.exposure_by_quarter(S.bdc_exposure(rows, flags))}
+        del tr, rows, b
+        t = check(m, card, signs, index_stats(aliases), aliases)
         t.to_csv(MODEL_DIR / "duplicate_check.csv", index=False)
         print(t.round(4).to_string(index=False))
 

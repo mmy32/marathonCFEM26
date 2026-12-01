@@ -85,7 +85,11 @@ the HHI of its book (`concentration`).
 | 2026Q2 | 158 | 12.4% | 36 (23%) | 17 |
 
 The clear trend is single-name exposure: 9-12 BDCs a quarter in 2024 had one flagged borrower
-above 5% of the portfolio, and 14-17 since 2025Q1. Example: Medallia in 2025Q1, flagged on both
+above 5% of the portfolio, and 14-17 since 2025Q1. **This trend does not hold once duplicate names
+are merged** (docs/14, "Duplicate names"; `outputs/model/duplicate_check.csv`): the share of BDCs is
+12% in 2024Q1 and 11% in 2026Q2, against 9% and 11% here. Merging also raises the other
+columns: in 2026Q2 the median is 14.8% and 31% of BDCs are above 20%, the highest quarter in
+the sample (19% in 2025Q4, 29% in 2024Q4). Example: Medallia in 2025Q1, flagged on both
 distress signs while marked at 90, was 5.0% of Onex Direct Lending's portfolio. The largest flagged
 positions are sometimes in fund vehicles rather than operating companies, so check names before
 quoting them.

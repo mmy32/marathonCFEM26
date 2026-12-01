@@ -32,10 +32,10 @@ input files table below) at their paths. `run_model.py` stops without
 ```
 python scripts/run_model.py                                 # early-warning scorecard (docs/14), about 15 minutes
 python scripts/run_risk_monitor.py                          # warning signs and BDC exposure, about 3 minutes
-python scripts/run_company_list.py --check                  # ranked list with each company once (docs/14), 10-20 minutes;
-                                                            # needs the two runs above (without --check: 3 minutes, needs neither)
 python scripts/run_distress_event_study.py                  # case studies, about 3 minutes
 python src/2_index_construction/index_construction.py       # loan index vs CDLI
+python scripts/run_company_list.py --check                  # ranked list with each company once (docs/14), 10-20 minutes; needs the
+                                                            # model, risk monitor and index runs (without --check: 3 minutes, needs none)
 python src/1_data_processing/bdc_growth.py                  # BDC growth
 python src/1_data_processing/dataset_overview.py            # dataset summary
 ```

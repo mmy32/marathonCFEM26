@@ -42,6 +42,16 @@ def _to_pandas(df) -> pd.DataFrame:
     return df if isinstance(df, pd.DataFrame) else df.to_pandas()
 
 
+def price_rule(d: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
+    """(funded, price_ok) for rows with FV, COST and PAR. FV / par is a price only when par is what
+    was lent. A partly drawn revolver or delayed-draw line reports the whole commitment as par but
+    only the drawn amount as cost (an undrawn one has no cost, and often a negative FV); a cost
+    write-down or a deep-discount purchase also puts cost well below par. Such rows can stay in the
+    chains (same loan) but are left out of prices."""
+    funded = (d["FV"] > 0) & (d["COST"] > 0) & (d["COST"] >= FUNDED_MIN_COST_SHARE * d["PAR"])
+    return funded, funded & (d["COST"] >= PRICE_MIN_COST_SHARE * d["PAR"])
+
+
 def standardize_debt_rows(df, add_families: bool = True) -> pd.DataFrame:
     """Debt rows (par > 0) of FINAL_DATASET (raw or after load_and_prepare_investment_data)."""
     d = _to_pandas(df).copy()
@@ -58,12 +68,7 @@ def standardize_debt_rows(df, add_families: bool = True) -> pd.DataFrame:
     d["spread"] = pd.to_numeric(d[SPREAD_RAW], errors="coerce")
     d["is_dip"] = d["investment_identifier"].astype(str).str.contains(DIP_PATTERN, case=False, regex=True)
     d["qsort"] = d["cal_q"].str[:4].astype(int) * 4 + d["cal_q"].str[-1].astype(int)
-    d["funded"] = (d["FV"] > 0) & (d["COST"] > 0) & (d["COST"] >= FUNDED_MIN_COST_SHARE * d["PAR"])
-    # FV / par is a price only when par is what was lent. A partly drawn revolver or delayed-draw
-    # line reports the whole commitment as par but only the drawn amount as cost; a cost
-    # write-down or a deep-discount purchase also puts cost well below par. Such rows stay in
-    # the chains (same loan) but are left out of prices.
-    d["price_ok"] = d["funded"] & (d["COST"] >= PRICE_MIN_COST_SHARE * d["PAR"])
+    d["funded"], d["price_ok"] = price_rule(d)
     if add_families and "family" not in d.columns:
         from manager_family import add_family
         d = add_family(d)

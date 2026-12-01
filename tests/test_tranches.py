@@ -1,6 +1,7 @@
 """
 Tests for tranche matching (src/1_data_processing/tranches.py), manager families
-(manager_family.py) and family-level crowding (concentration_crowding.py).
+(manager_family.py), family-level crowding (concentration_crowding.py) and the case-study
+lenders' marks (distress_event_study.py, charts.py).
 """
 
 import sys
@@ -15,8 +16,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "1_data_pro
 from paths import add_code_dirs_to_path
 add_code_dirs_to_path()
 
+import charts
 import tranches as T
 import val_dispersion as VD
+from distress_event_study import case_study_tables
 from manager_family import manager
 from concentration_crowding import compute_borrower_crowding_metrics
 
@@ -188,6 +191,47 @@ class TestFamiliesAndCrowding(unittest.TestCase):
         np.testing.assert_allclose(m["lender_hhi"].to_numpy(), [0.625, 0.625])   # 0.75^2 + 0.25^2
         np.testing.assert_allclose(m["top_share"].to_numpy(), [0.75, 0.75])
         self.assertEqual(m["d_families_4q"].to_list(), [None, 0])        # C4: null before the panel has 4 quarters
+
+
+class TestCaseStudyMarks(unittest.TestCase):
+
+    def test_undrawn_commitments_do_not_lower_a_mark(self):
+        # WebPT, 2026Q2 ($M): Goldman Sachs marks its funded loans 87 but also reports an undrawn
+        # commitment (par with no cost, below zero); Monroe has an undrawn revolver at 0.
+        r = [(1, "Goldman Sachs", 25.67, 25.015, 22.333), (1, "Goldman Sachs", 2.617, -0.024, -0.340),
+             (2, "Monroe Capital", 5.108, 5.108, 4.521), (2, "Monroe Capital", 0.521, 0.0, 0.0),
+             (3, "Golub", 0.949, 0.920, 0.646)]
+        df = pl.DataFrame([{"cik": c, "cal_q": "2026Q2", "borrower_canonical": "WebPT", "family": f, "bdc_type": "listed",
+                            "PAR": 1e6 * par, "COST": 1e6 * cost, "FV": 1e6 * fv, "PIK_Final": 0.0, "non_accrual": 0.0}
+                           for c, f, par, cost, fv in r])
+        _, lenders = case_study_tables(pd.DataFrame({"borrower": [], "qsort": []}), df, ["WEBPT"])
+        mark = (100 * lenders.set_index("family")["mark"]).round(1)
+        self.assertEqual(mark.to_dict(), {"Goldman Sachs": 87.0, "Monroe Capital": 88.5, "Golub": 68.1})
+        self.assertAlmostEqual(lenders.set_index("family")["par"]["Goldman Sachs"], 28.287e6)      # all par is still reported
+        self.assertAlmostEqual(lenders.set_index("family")["par_px"]["Goldman Sachs"], 25.67e6)
+        g, fams, _, low = charts._case_families(lenders, "WEBPT", "2024Q4", 6)
+        self.assertEqual((low, set(fams)), ("Golub", {"Goldman Sachs", "Monroe Capital", "Golub"}))
+        self.assertAlmostEqual(g.set_index("family")["mark"]["Goldman Sachs"], 87.0, places=1)
+
+    def test_quarter_without_a_mark_stays_a_gap(self):
+        # Medallia: HPS has no mark in 2026Q1, so its line must not be drawn across that quarter.
+        # A family without a mark in the latest quarter is left out.
+        q = ["2025Q4", "2026Q1", "2026Q2"]
+        marks = {"HPS": [0.78, np.nan, 0.49], "Blackstone": [0.78, 0.60, 0.50], "Gone": [0.90, 0.85, np.nan]}
+        lenders = pd.DataFrame([{"borrower": "X", "cal_q": k, "family": f, "par": 5e6, "par_px": 0.0 if np.isnan(m) else 5e6,
+                                 "mark": m, "non_accrual": 0.0} for f, ms in marks.items() for k, m in zip(q, ms)])
+        g, fams, qs, _ = charts._case_families(lenders, "X", "2024Q4", 6)
+        self.assertEqual((set(fams), qs), ({"HPS", "Blackstone"}, q))
+        hps = g[g["family"] == "HPS"].set_index("cal_q")["mark"]
+        self.assertEqual(list(hps.index), q)
+        self.assertTrue(np.isnan(hps["2026Q1"]))
+
+    def test_lender_without_a_priced_row_has_no_mark(self):
+        df = pl.DataFrame([{"cik": 1, "cal_q": "2026Q2", "borrower_canonical": "ACME", "family": "F", "bdc_type": "private",
+                            "PAR": 5e6, "COST": 0.0, "FV": -1e5, "PIK_Final": 0.0, "non_accrual": None}],
+                          schema_overrides={"non_accrual": pl.Float64})
+        _, lenders = case_study_tables(pd.DataFrame({"borrower": [], "qsort": []}), df, ["ACME"])
+        self.assertTrue(np.isnan(lenders["mark"].iloc[0]))
 
 
 if __name__ == "__main__":
