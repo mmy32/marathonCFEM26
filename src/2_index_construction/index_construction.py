@@ -665,6 +665,8 @@ if __name__ == "__main__":
     stats_all = benchmark_stats(index_df, str(CDLI_CSV_PATH), "Our BDC loan index", "CDLI")
     stats_sen = benchmark_stats(index_loans, str(CDLI_S_CSV_PATH), "Our senior-loan index", "CDLI-S")
     pd.DataFrame([stats_all, stats_sen]).to_csv(INDEX_PLOTS_DIR / "index_vs_cdli_stats.csv", index=False)
+    cmp_df[cmp_df["cal_q"].between(stats_all["first_q"], stats_all["last_q"])].rename(
+        columns={"CDLI_Return": "CDLI"}).to_csv(INDEX_PLOTS_DIR / "index_vs_cdli_returns.csv", index=False)
     plot_benchmark_comparison([
         dict(title="All BDC loans vs CDLI", index_df=index_df, cdli_csv_path=str(CDLI_CSV_PATH),
              index_label="Our BDC loan index", benchmark_label="CDLI", stats=stats_all),

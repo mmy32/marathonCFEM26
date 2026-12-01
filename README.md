@@ -38,6 +38,8 @@ python scripts/run_company_list.py --check                  # ranked list with e
                                                             # model, risk monitor and index runs (without --check: 3 minutes, needs none)
 python src/1_data_processing/bdc_growth.py                  # BDC growth
 python src/1_data_processing/dataset_overview.py            # dataset summary
+python scripts/run_presentation_charts.py                   # the final presentation's charts, about 15 seconds; needs
+                                                            # every run above except the dataset summary
 ```
 
 `plot_data_coverage.py` (filing coverage) also needs `cache/all_metadata.csv` and
@@ -72,7 +74,7 @@ python src/1_data_processing/dataset_overview.py            # dataset summary
 | 3-4 BDC growth | `src/1_data_processing/bdc_growth.py` | `eda_plots/private_credit_growth.png`, `bdc_growth.png` |
 | 6 Filings collected and kept | `src/1_data_processing/plot_data_coverage.py` | `index_construction_plots/filings_by_type.png`, `parsing_coverage.png`, `par_retention.csv` |
 | 7 Dataset summary | `src/1_data_processing/dataset_overview.py` | `eda_plots/dataset_overview.png` |
-| 8 Index vs CDLI | `src/2_index_construction/index_construction.py` | `index_construction_plots/index_vs_cdli_panels.png`, `index_vs_cdli_stats.csv` |
+| 8 Index vs CDLI | `src/2_index_construction/index_construction.py` | `index_construction_plots/index_vs_cdli_panels.png`, `index_vs_cdli_stats.csv`, `index_vs_cdli_returns.csv` |
 | 9-10, 13, 24 Case studies | `scripts/run_distress_event_study.py` | `risk_monitor/distress/case_studies/` |
 | 11-15 Warning signs, BDC exposure | `scripts/run_risk_monitor.py` | `risk_monitor/signals/` |
 | Early-warning model | `scripts/run_model.py` | `model/` |
@@ -95,6 +97,28 @@ that `plot_data_coverage.py` prints.
 The two poster charts are drawn at the size they are placed on the poster, with every label at
 7.5 pt in Arial, the poster's typeface, so they are inserted at 100%. On a computer without Arial,
 matplotlib's DejaVu Sans stands in and those two PNGs differ from the committed ones.
+
+`scripts/run_presentation_charts.py` draws every chart in the final presentation:
+
+| Final presentation slide | Chart in `outputs/final_presentation/` | Drawn from these files in `outputs/` |
+|---|---|---|
+| 3 BDC growth | `fair_value.png` | `eda_plots/bdc_growth.csv` |
+| 4 Index vs CDLI | `index_vs_cdli.png` | `index_construction_plots/index_vs_cdli_returns.csv` |
+| 5 Midterm measures | `midterm_crowding.png`, `midterm_disagreement.png`, `midterm_pik.png` | `risk_monitor/signals/`: `crowding_distribution.csv`, `disagreement_percentiles.csv`, `warning_tail_summary.csv` |
+| 6 Changes in loan terms | `term_changes.png` | `model/restructuring_vs_nonaccrual.csv` |
+| 7 Each sign on its own | `signs.png` | `model/event_rates_by_bucket.csv` |
+| 8 Choosing the signs | `sign_selection.png` | `model/sign_selection.csv` |
+| 9 Model | `odds_ratios.png` | `model/coefficients.csv` |
+| 10 Test design | `test_design.png` | `model/`: `event_counts.csv`, `rolling_by_quarter.csv`, `duplicate_check.csv`, `scorecard_2026Q2_companies.csv` |
+| 12 Watch list | `watch_list.png` | `model/oos_capture.csv` |
+| 13 Where the gain comes from | `event_profile.png`, `gain_by_quarter.png` | `model/`: `event_profile.csv`, `rolling_by_quarter.csv` |
+| 14 Predicted and actual event rates | `deciles.png` | `model/oos_deciles.csv` |
+| 15 Case studies | `medallia.png`, `first_brands.png` | `risk_monitor/distress/case_studies/`: `medallia_quarterly.csv`, `first_brands_group_quarterly.csv`; `model/case_study_ranks.csv` |
+| 17 Sectors | `sectors.png` | `model/scorecard_2026Q2_companies.csv` |
+| 19 Correlations (backup) | `correlations.png` | `model/predictor_correlations.csv` |
+
+These charts are also drawn in Arial at their size on the slide (1920 x 1080 px), at twice that
+resolution, so each image is placed at half its width and height in pixels.
 
 ## Rebuilding FINAL_DATASET.csv from the filings
 
