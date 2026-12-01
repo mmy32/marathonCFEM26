@@ -25,11 +25,19 @@ SECTOR_LABEL_MERGE = {"Other / Unknown / Unresolved": "Other / Unclassified", "O
 RATE_CEILING = 1.0   # rates above 100% are nulled, never the row (none today: step 6 caps them at 50%)
 
 
-def load_rows(final_csv) -> pl.DataFrame:
+def merge_names(df: pl.DataFrame, aliases: dict[str, str]) -> pl.DataFrame:
+    """Give the names of one company one name (aliases: borrower name -> company). Other names stay."""
+    return df.with_columns(pl.col("borrower_canonical").replace(aliases))
+
+
+def load_rows(final_csv, aliases: dict[str, str] | None = None) -> pl.DataFrame:
     """FINAL_DATASET rows with final rates, merged sector labels and manager family. Implausible
     rates are nulled before compute_final_interest_rates(), which can then derive them from the
-    other two rate fields."""
+    other two rate fields. aliases merges the names of one company (merge_names); by default every
+    name stays as it is."""
     df = load_and_prepare_investment_data(str(final_csv))
+    if aliases:
+        df = merge_names(df, aliases)
     df = df.with_columns([pl.when(pl.col(c).abs() > RATE_CEILING).then(None).otherwise(pl.col(c)).alias(c)
                           for c in ("rate_cash", "interest_rate", "rate_pik") if c in df.columns])
     for col in ("sector", "sector_report"):
@@ -65,9 +73,9 @@ def _add_crowding(tr: pd.DataFrame, rows: pl.DataFrame) -> pd.DataFrame:
     return tr.merge(c, left_on=["cal_q", "_b"], right_on=["cal_q", "borrower"], how="left").drop(columns=["_b", "borrower"])
 
 
-def build_monitor_panel(final_csv) -> tuple[pd.DataFrame, pl.DataFrame]:
-    """Returns (tranche-quarter panel with signals, the row-level frame)."""
-    rows = load_rows(final_csv)
+def build_monitor_panel(final_csv, aliases: dict[str, str] | None = None) -> tuple[pd.DataFrame, pl.DataFrame]:
+    """Returns (tranche-quarter panel with signals, the row-level frame). aliases: see load_rows."""
+    rows = load_rows(final_csv, aliases)
     tr = T.build_tranche_panel(rows).sort_values(["chain_id", "qsort"]).reset_index(drop=True)
     tr = _add_pik(tr)
     tr = _add_dispersion(tr)

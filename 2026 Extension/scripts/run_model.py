@@ -40,7 +40,8 @@ from specs import BASELINE, CANDIDATES, SCORECARD, SIGN_NAMES  # noqa: E402
 
 warnings.filterwarnings("ignore")
 
-CONTEXT = ["price", "fall_1q", "pik_switch", "max_drawdown", "dispersion", "crowding", "fv_debt", "sector"]
+CONTEXT = ["price", "fall_1q", "pik_switch", "max_drawdown", "pik_past_year", "dispersion", "crowding", "fv_debt",
+           "sector"]
 
 
 def load_panel(cached: bool) -> tuple[pd.DataFrame, dict]:

@@ -27,6 +27,7 @@ INDEX_PLOTS_DIR       = FIGURES_DIR / "index_construction_plots"
 EDA_PLOTS_DIR         = FIGURES_DIR / "eda_plots"
 RISK_MONITOR_DIR      = FIGURES_DIR / "risk_monitor"       # warning signs, BDC exposure, case studies
 MODEL_DIR             = FIGURES_DIR / "model"              # early-warning models (src/9_prediction)
+PRESENTATION_DIR      = FIGURES_DIR / "final_presentation" # the final presentation's charts
 
 # Code folders (one per pipeline stage / analysis)
 SRC_DIR = ROOT / "src"
@@ -67,5 +68,5 @@ def ensure_dirs() -> None:
     """Create the standard project directories (safe to call repeatedly)."""
     for p in [DATA_DIR, REFERENCE_DIR, UNIVERSE_DIR, PARSED_DIR, CLEANED_DIR, ENRICHED_DIR, FINAL_DIR,
               MODEL_DATA_DIR, FIGURES_DIR, INDEX_PLOTS_DIR, EDA_PLOTS_DIR,
-              RISK_MONITOR_DIR, MODEL_DIR, CACHE_DIR, IXBRL_RAW_XML_DIR, IXBRL_PER_FILE_DIR, IXBRL_COMBINED_DIR]:
+              RISK_MONITOR_DIR, MODEL_DIR, PRESENTATION_DIR, CACHE_DIR, IXBRL_RAW_XML_DIR, IXBRL_PER_FILE_DIR, IXBRL_COMBINED_DIR]:
         p.mkdir(parents=True, exist_ok=True)

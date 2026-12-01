@@ -3,10 +3,11 @@ Tests for the early-warning scorecard (src/9_prediction): the borrower-quarter p
 changes, credit events within two quarters: non-accrual or a lender's concession, unlabelled exits
 in four buckets, sample rules), term changes and loan exits (credit_events.py), filing dates, and
 the estimation helpers (clustered standard errors, no look-ahead, equal-weighted ranking, deciles,
-realized against predicted).
+realized against predicted) and the merge of names that are one company.
 """
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -653,6 +654,38 @@ class TestFit(unittest.TestCase):
         ap, lo, hi = EV.pr_auc_ci(p)
         self.assertTrue(p["y"].mean() < ap <= 1.0)              # better than the event rate (random)
         self.assertTrue(lo <= ap <= hi)
+
+
+class TestDuplicateNames(unittest.TestCase):
+    """The names that are one company (borrower_aliases.csv, scripts/run_company_list.py)."""
+
+    def test_alias_file_merges_in_one_step(self):
+        # load_aliases stops on a name listed twice or a chain (A -> B -> C would leave A as B).
+        a = pd.read_csv(MC.ALIASES_CSV, keep_default_na=False)
+        aliases = MC.load_aliases()
+        self.assertEqual(len(aliases), len(a))
+        for n in [*aliases, *aliases.values()]:
+            self.assertEqual(n, n.strip().upper())                      # spelled as in FINAL_DATASET
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "bad.csv"
+            for rows in ([("A", "B"), ("B", "C")], [("A", "B"), ("A", "C")]):
+                pd.DataFrame(rows, columns=["borrower", "company"]).to_csv(bad, index=False)
+                with self.assertRaises(ValueError):
+                    MC.load_aliases(bad)
+
+    def test_merge_changes_only_listed_names(self):
+        import monitor_panel as MON
+        df = pl.DataFrame({"borrower_canonical": ["ACME", "ACME HOLDCO", "BETA", None], "FV": [1.0, 2.0, 3.0, 4.0]})
+        out = MON.merge_names(df, {"ACME HOLDCO": "ACME"})
+        self.assertEqual(out["borrower_canonical"].to_list(), ["ACME", "ACME", "BETA", None])
+        self.assertEqual(out["FV"].to_list(), df["FV"].to_list())
+
+    def test_company_names_in_a_quarter(self):
+        # ACME's own name is not held this quarter, so only its two other names count.
+        aliases = {"ACME HOLDCO": "ACME", "ACME BUYER": "ACME", "BETA GROUP": "BETA", "GAMMA LLC": "GAMMA"}
+        t = MC.company_names(["ACME HOLDCO", "ACME BUYER", "BETA", "BETA GROUP", "DELTA"], aliases)
+        self.assertEqual(t["names"].to_dict(), {"ACME": 2, "BETA": 2, "DELTA": 1})
+        self.assertEqual(t["also_named"].to_dict(), {"ACME": "ACME BUYER; ACME HOLDCO", "BETA": "BETA GROUP", "DELTA": ""})
 
 
 if __name__ == "__main__":
