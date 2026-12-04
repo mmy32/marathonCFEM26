@@ -375,7 +375,7 @@ def test_design():
     text(page, (split + len(quarters)) * pitch / 2 + 2.5, 118, "Test", 28, SLIDE, bold=True, ha="center")
     page.plot([split * pitch] * 2, [70, 196], color=INK, lw=2.4 * PX, ls=(0, (3, 2)))
     text(page, split * pitch - 14, 212, f"Ranked here, with {plain_quarter(TEST_Q)} reports, all public by "
-         f"{public.day} {public:%B %Y}", 26, INK, ha="right")
+         f"{public:%B} {public.day}, {public.year}", 26, INK, ha="right")
     return fig
 
 
@@ -447,8 +447,8 @@ def gain_by_quarter():
                  [signed(v) for v in gain], bold=[i for i, c in enumerate(chose) if not c])
     for a, q in zip(at, r["cal_q"]):
         text(page, a, 400, plain_quarter(q), ha="center")
-    legend(page, 0, 450, (("Chose the signs", dict(facecolor=SOFT, linewidth=0)),
-                          (f"Later ({plain_quarter(TEST_Q)} is the test)", dict(facecolor=BLUE, linewidth=0))))
+    legend(page, 0, 450, (("Used to choose the variables", dict(facecolor=SOFT, linewidth=0)),
+                          (f"Held out ({plain_quarter(TEST_Q)} is the test)", dict(facecolor=BLUE, linewidth=0))))
     return fig
 
 
@@ -670,7 +670,7 @@ def sectors():
         if box.x0 - 8 < line_at < box.x1 + 8:                         # keep the label off the dashed line
             label.set_x(line_at + 14)
     page.plot([line_at] * 2, [74, bottom + 14], color=INK, lw=2.4 * PX, ls=(0, (3, 2)), zorder=5)
-    text(page, line_at, bottom + 34, f"{average:.1f}%: all companies", color=INK, ha="center")
+    text(page, line_at, bottom + 34, f"{average:.1f}% of all BDC debt", color=INK, ha="center")
     return fig
 
 
