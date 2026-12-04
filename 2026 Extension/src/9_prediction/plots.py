@@ -1,8 +1,9 @@
 """Charts for the early-warning scorecard (src/9_prediction), in the deck's style
 (src/8_risk_monitor/charts.py): event rate by bucket of each sign, the mark path before a
 credit event, the scorecard's odds ratios, the out-of-sample event rate by score decile, the
-watchlists against the mark alone (capture_curve is the poster's chart, drawn at its size on the
-poster) and the rolling AUC by quarter. The event throughout is the model's one outcome
+watchlists against the mark alone (capture_curve, drawn at the size of the poster's results chart,
+which now shows the score deciles from scripts/run_presentation_charts.py) and the rolling AUC by
+quarter. The event throughout is the model's one outcome
 (config.OUTCOME)."""
 from __future__ import annotations
 
@@ -223,7 +224,7 @@ def capture_gap(t: pd.DataFrame, path, mark_at: float = 0.20, xmax: float = 0.50
         ax.set_xticks(np.arange(0, xmax * 100 + 1, 10), [f"{v:.0f}%" for v in np.arange(0, xmax * 100 + 1, 10)])
         ax.tick_params(axis="x", length=0)
         ax.set_xlabel("Watchlist: the riskiest x% of each quarter's borrowers", color=MUTED, fontsize=9)
-    _title(fig, "The scorecard's watchlists catch more credit events than the mark alone",
+    _title(fig, "Extra credit events caught by the scorecard's watchlist, against the mark alone's",
            "Above zero: the scorecard's list catches more of the events. Shaded: 95% intervals, borrowers resampled")
     fig.subplots_adjust(left=0.08, right=0.98, top=0.81, bottom=0.22, wspace=0.08)
     fig.savefig(path, dpi=200, facecolor=SURFACE)
@@ -231,13 +232,13 @@ def capture_gap(t: pd.DataFrame, path, mark_at: float = 0.20, xmax: float = 0.50
 
 
 WINDOW_NAMES = {"development": "Train", "test": "Test"}     # the development quarters are scored rolling, out of sample
-MARK_GRAY = "#9aa0a6"       # the mark alone beside the scorecard's blue on the poster chart
+MARK_GRAY = "#9aa0a6"       # the mark alone beside the scorecard's blue on the capture chart
 
 
 @plt.rc_context({"font.family": POSTER_FONT})
 def capture_curve(t: pd.DataFrame, path, window: str = "test", mark_at: float = 0.20, xmax: float = 0.50,
                   size: tuple = (3.25, 1.67), font: float = 7.5):
-    """The poster's chart: the share of the window's credit events caught by reviewing the riskiest
+    """The poster's former chart: the share of the window's credit events caught by reviewing the riskiest
     x% of each quarter's borrowers (analysis.capture_vs_mark), the scorecard against the mark alone,
     with random review (x% of the events) as the dashed diagonal; the three lists at `mark_at` are
     marked with their values. Drawn at the size it is placed on the poster (`size`, inches) with
@@ -327,7 +328,7 @@ def list_disagreement(dis: pd.DataFrame, bm: pd.DataFrame, path):
     hi_all = ranks[["card_auc_gain_hi", "card_pr_gain_hi"]].max().max()
     a2.set_xlim(lo_all - 0.01, hi_all + (hi_all - lo_all) * 0.9)
     a2.set_xlabel("Gain, with a paired 95% interval (clear of zero: significant)", color=MUTED, fontsize=9)
-    _title(fig, "Where the two watchlists differ, the scorecard's picks have more credit events",
+    _title(fig, "The scorecard against the mark alone: borrowers only one list picks, and the gain in ranking",
            "Mark alone: a logistic regression on the mark level, fitted and scored like the scorecard")
     fig.subplots_adjust(left=0.06, right=0.98, top=0.8, bottom=0.2, wspace=0.22)
     fig.savefig(path, dpi=200, facecolor=SURFACE)
@@ -335,11 +336,11 @@ def list_disagreement(dis: pd.DataFrame, bm: pd.DataFrame, path):
 
 
 def event_profile(p: pd.DataFrame, path, window: str):
-    """Median mark in the four quarters before a credit event (borrowers flagged non-accrual, and
-    borrowers with a concession only), against borrowers with no event."""
+    """Median mark in the four quarters before a credit event (borrowers flagged non-accrual),
+    against borrowers with no event."""
     fig, ax = plt.subplots(figsize=(8.6, 4.8), facecolor=SURFACE)
     _style(ax, "", "Median mark (FV / PAR, cents per dollar)")
-    groups = [("no credit event", MUTED), ("concession, no non-accrual", ORANGE), ("entered non-accrual", BLUE)]
+    groups = [("no credit event", MUTED), ("entered non-accrual", BLUE)]
     last = [p[p["group"] == g].sort_values("k")["median_price"].iloc[-1] * 100 for g, _ in groups]
     for (group, color), y in zip(groups, _spread(last, gap=1.0)):
         d = p[p["group"] == group].sort_values("k")
@@ -350,8 +351,8 @@ def event_profile(p: pd.DataFrame, path, window: str):
     ax.set_xticks(range(-4, 1), ["-4", "-3", "-2", "-1", "event\nquarter"])
     ax.set_xlim(-4.3, 2.6)
     ax.set_xlabel("Quarters before the credit event", color=MUTED, fontsize=9)
-    _title(fig, "Marks fall before non-accrual; before a concession they barely move",
-           "Borrowers entering non-accrual (shaded: middle half), borrowers with a concession only, and borrowers with no event")
+    _title(fig, "Marks fall for a year before non-accrual",
+           "Borrowers entering non-accrual (shaded: middle half) and borrowers with no event")
     fig.subplots_adjust(left=0.09, right=0.97, top=0.82, bottom=0.2)
     fig.savefig(path, dpi=200, facecolor=SURFACE)
     plt.close(fig)

@@ -3,10 +3,10 @@
 quarters. Builds the borrower-quarter panel (signs at t: the mark and its change over the
 quarter, then the candidates PIK switch, PIK switch in the past year, fall over the past year,
 valuation gap and crowding;
-outcome: at t + 1 or t + 2 any BDC flags the borrower non-accrual, or a lender switches its
-interest to PIK, swaps its debt for equity or writes down its cost; borrowers that leave every
-BDC's books before then without an event have no label, and a mark never enters the outcome),
-counts every term change and puts every loan exit in one of four buckets (repaid, refinanced,
+outcome, a credit event: at t + 1 or t + 2 any BDC flags the borrower's debt non-accrual;
+borrowers that leave every BDC's books before then without an event have no label, and neither a
+mark nor a change in loan terms enters the outcome),
+counts every term change beside it and puts every loan exit in one of four buckets (repaid, refinanced,
 impaired, unresolved) at two cutoffs, chooses the signs on the development quarters, tests the
 scorecard out of sample on signals from 2025Q4 (events in 2026Q1-Q2), and applies it to the latest quarter. Reads
 FINAL_DATASET.csv; writes data/model/ (the panel and the out-of-sample predictions) and
@@ -164,12 +164,12 @@ def main(cached: bool = False):
     cap = A.capture_vs_mark(win)                         # watchlists: scorecard against the mark alone
     cap.to_csv(out / "oos_capture.csv", index=False)
     C.capture_gap(cap, out / "oos_capture_gap.png")
-    C.capture_curve(cap, out / "oos_capture_curve.png")  # the poster's chart, at its size on the poster
+    C.capture_curve(cap, out / "oos_capture_curve.png")  # at the size of the poster's results chart
     print(cap[cap["share"].isin([0.05, 0.10, 0.20, 0.30])].round(4).to_string(index=False))
     bm = A.benchmark_comparison(win)
     bm.to_csv(out / "oos_benchmarks.csv", index=False)
     print(bm.round(4).to_string(index=False))
-    ae = A.auc_by_event(win)                             # each kind of event: non-accrual, concession, t + 1, t + 2
+    ae = A.auc_by_event(win)                             # all events, and those first flagged at t + 1 or t + 2
     ae.to_csv(out / "oos_auc_by_event.csv", index=False)
     print(ae.round(3).to_string(index=False))
     dis = A.list_disagreement(win)

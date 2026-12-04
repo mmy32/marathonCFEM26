@@ -2,12 +2,11 @@
 quarter t, every BDC's loans to the borrower pooled. Joins the signs (features) and the outcomes
 (targets), applies the sample rules, and summarises the sample (waterfall, events, exits). The
 warning signs use only what is filed for quarter t; the one outcome is a credit event within the
-next two quarters (t + 1 or t + 2): some BDC flags the borrower non-accrual, or a lender makes a
-concession on one of its loans (a switch to PIK, a debt-for-equity swap, a cost write-down;
-credit_events.CONCESSIONS). It is read from the filings' non-accrual flags and loan terms and never
-from a mark. A borrower that leaves every BDC's books before the window closes without an event has
-no label; its exit is put in one of four buckets (repaid, refinanced, impaired, unresolved;
-credit_events.py), which never enter the outcome. The other two term changes (spread step-up,
+next two quarters (t + 1 or t + 2): some BDC flags the borrower's debt non-accrual. It is read from
+the filings' non-accrual flags and never from a mark. A borrower that leaves every BDC's books
+before the window closes without an event has no label; its exit is put in one of four buckets
+(repaid, refinanced, impaired, unresolved; credit_events.py), which never enter the outcome. The
+five term changes (a switch to PIK, a debt-for-equity swap, a cost write-down, a spread step-up, a
 maturity extension) are counted beside it. Built from the tranche-quarter panel
 (monitor_panel.build_monitor_panel) and the FINAL_DATASET rows. Definitions and sample rules:
 docs/14_early_warning_model.md."""
@@ -19,7 +18,7 @@ import polars as pl
 
 import credit_events as CE
 from common import q_label, window_label
-from config import HORIZON, MAX_CLO_SHARE, MIN_PRICED_SHARE, MIN_PRIOR_FV
+from config import MAX_CLO_SHARE, MIN_PRICED_SHARE, MIN_PRIOR_FV
 from features import build_features
 from targets import add_targets
 
@@ -43,7 +42,7 @@ def build_model_panel(tr: pd.DataFrame, rows: pl.DataFrame) -> tuple[pd.DataFram
     b["cal_q"] = q_label(b["qsort"])
     b["outcome_q"] = window_label(b["qsort"])
     first = ["borrower", "cal_q", "outcome_q", "qsort", "sector", "in_sample", "na_risk_set",
-             "y_event", "exited", "exit_class", "exit_class_second", "y_na", "y_all_terms",
+             "y_event", "exited", "exit_class", "exit_class_second", "y_na_or_concession", "y_all_terms",
              "y_na_first", "y_na_same_lender",
              "price", "fall_1q", "pik_switch", "pik_past_year", "dispersion", "has_dispersion", "crowding", "max_drawdown",
              "d_pik_pp", "dispersion_std", "price_rel", "fall_1q_adj", "junior_share", "recent_markdown", "d_price"]
@@ -53,8 +52,8 @@ def build_model_panel(tr: pd.DataFrame, rows: pl.DataFrame) -> tuple[pd.DataFram
 
 def sample_waterfall(m: pd.DataFrame) -> pd.DataFrame:
     """Borrower-quarters (with the whole outcome window in the data) left after each sample rule,
-    and the credit events within the window among those accruing at t. The last step keeps the
-    labelled rows: an event in the window, or held and known accruing through it."""
+    and the credit events (non-accrual) within the window among those accruing at t. The last step
+    keeps the labelled rows: an event in the window, or held and known accruing through it."""
     m = m[m["window_complete"].astype(bool)]
     steps = [
         ("named borrower-quarters, funded debt", pd.Series(True, index=m.index)),
@@ -65,7 +64,7 @@ def sample_waterfall(m: pd.DataFrame) -> pd.DataFrame:
         ("same loans priced the quarter before (change in mark, PIK switch defined)",
          m["d_price"].notna() & m["pik_switch"].notna()),
         ("non-accrual status known at t and accruing (risk set)", m["na_status"] == 0),
-        ("labelled: an event within t + 1 .. t + 2, or held and accruing through it", m["y_event"].notna()),
+        ("labelled: non-accrual within t + 1 .. t + 2, or held and accruing through it", m["y_event"].notna()),
     ]
     keep = pd.Series(True, index=m.index)
     out = []
@@ -74,29 +73,28 @@ def sample_waterfall(m: pd.DataFrame) -> pd.DataFrame:
         k = m[keep]
         accruing = k["na_status"].eq(0)
         out.append({"step": name, "borrower_quarters": int(keep.sum()), "borrowers": k["borrower"].nunique(),
-                    "credit_events": int((accruing & k["event_in_window"].astype(bool)).sum()),
-                    "of_which_non_accrual": int((accruing & k["flag_in_window"].astype(bool)).sum())})
+                    "credit_events": int((accruing & k["flag_in_window"].astype(bool)).sum())})
     return pd.DataFrame(out)
 
 
 def event_counts(m: pd.DataFrame) -> pd.DataFrame:
     """Per predictor quarter, what happened within t + 1 .. t + 2 to every accruing borrower in the
-    sample: a credit event, no event (held and accruing through the window), left every BDC's books
-    without one, and status unknown (these four add up to at_risk). Events are split into those
-    with a non-accrual flag and those with a concession only (they add up to events), and counted
-    by type (a borrower can have several). Exits are split into the four buckets (they add up to
-    exited). no_event_other_change counts the borrowers without an event that had a spread step-up
-    or a maturity extension in the window. labelled = events + no_event; exits and unknown status
-    have no label."""
+    sample: a credit event (non-accrual), no event (held and accruing through the window), left
+    every BDC's books without one, and status unknown (these four add up to at_risk). Exits are
+    split into the four buckets (they add up to exited). The term changes in the window are
+    counted beside the outcome: no_event_concession counts the borrowers without an event that had
+    a concession (a PIK switch, a debt-for-equity swap or a write-down), no_event_other_change
+    those that had only a spread step-up or a maturity extension. labelled = events + no_event;
+    exits and unknown status have no label."""
     r = m[m["na_risk_set"].astype(bool) & m["window_complete"].astype(bool)]
     ex = r["exited"].astype(bool)
-    ev, flag = r["y_event"] == 1, r["flag_in_window"].astype(bool)
-    cols = {"at_risk": pd.Series(True, index=r.index), "events": ev, "no_event": r["y_event"] == 0, "exited": ex,
+    ev, none = r["y_event"] == 1, r["y_event"] == 0
+    conc = r["concession_in_window"].astype(bool)
+    cols = {"at_risk": pd.Series(True, index=r.index), "events": ev, "no_event": none, "exited": ex,
             "status_unknown": r["y_event"].isna() & ~ex,
-            "event_non_accrual": ev & flag, "event_concession_only": ev & ~flag,
-            **{"event_" + k: ev & (r["win_" + k] == 1) for k in CE.CONCESSIONS},
             **{"exit_" + k: ex & (r["exit_class"] == k) for k in CE.EXIT_CLASSES},
-            "no_event_other_change": (r["y_event"] == 0) & r["restr_in_window"].astype(bool),
+            "no_event_concession": none & conc,
+            "no_event_other_change": none & ~conc & r["restr_in_window"].astype(bool),
             "labelled": r["y_event"].notna()}
     t = pd.DataFrame(cols).groupby([r["cal_q"], r["outcome_q"]]).sum().reset_index()
     t["event_rate"] = t["events"] / t["labelled"]
@@ -107,41 +105,35 @@ def event_counts(m: pd.DataFrame) -> pd.DataFrame:
 
 def outcome_breakdown(m: pd.DataFrame) -> pd.DataFrame:
     """What follows each labelled borrower-quarter in t + 1 .. t + 2, each in the first group that
-    applies: non-accrual; else a PIK switch; else a write-down; else a debt-for-equity swap (these
-    four are the credit events); else a spread step-up or a maturity extension (counted beside the
-    outcome); else none. Detail rows (level 2) split a group and do not add to it. The last rows
-    count what lies behind the event rows, which repeat an event in both quarters before it: the
-    borrowers, the non-accrual entries (borrower and first flagged quarter) and the concessions
-    (borrower and quarter of a PIK switch, swap or write-down that falls in an event row's window).
-    share is of the labelled borrower-quarters."""
+    applies: non-accrual (the credit event); else a concession (a PIK switch, a write-down or a
+    debt-for-equity swap); else a spread step-up or a maturity extension; else none. The term
+    changes are counted beside the outcome, not in it. Detail rows (level 2) split a group and do
+    not add to it (a borrower can have several changes). The last rows count what lies behind the
+    event rows, which repeat an event in both quarters before it: the borrowers and the
+    non-accrual entries (borrower and first flagged quarter). share is of the labelled
+    borrower-quarters."""
     r = m[m["na_risk_set"].astype(bool) & m["window_complete"].astype(bool) & m["y_event"].notna()]
-    ev, flag = r["y_event"] == 1, r["flag_in_window"].astype(bool)
+    ev = r["y_event"] == 1
     w = {k: r["win_" + k] == 1 for k in CE.EVENT_TYPES}
     conc, other = r["concession_in_window"].astype(bool), r["restr_in_window"].astype(bool)
-    pik = ev & ~flag & w["pik"]
-    wd = ev & ~flag & ~w["pik"] & w["write_down"]
-    swap = ev & ~flag & ~w["pik"] & ~w["write_down"] & w["equity"]
-    terms = ~ev & other
+    cn = ~ev & conc
+    terms = ~ev & ~conc & other
     groups = [
-        (1, "non-accrual", ev & flag), (2, "non-accrual: also a concession", ev & flag & conc),
-        (1, "PIK switch, no non-accrual", pik), (2, "PIK switch: alone", pik & ~w["write_down"] & ~w["equity"]),
-        (2, "PIK switch: with a write-down", pik & w["write_down"]), (2, "PIK switch: with a swap", pik & w["equity"]),
-        (1, "write-down only", wd), (1, "debt-for-equity swap only", swap),
-        (1, "credit event", ev),
-        (1, "spread step-up or extension only (no event)", terms),
+        (1, "credit event: non-accrual", ev), (2, "non-accrual: also a concession", ev & conc),
+        (1, "no credit event: a concession", cn),
+        (2, "concession: a PIK switch", cn & w["pik"]), (2, "concession: a write-down", cn & w["write_down"]),
+        (2, "concession: a debt-for-equity swap", cn & w["equity"]),
+        (1, "no credit event: a spread step-up or extension only", terms),
         (2, "step-up or extension: an extension", terms & w["maturity"]),
         (2, "step-up or extension: a step-up", terms & w["spread"]),
         (2, "step-up or extension: both", terms & w["maturity"] & w["spread"]),
-        (1, "none of these", ~ev & ~other), (1, "all", pd.Series(True, index=r.index))]
+        (1, "no credit event: none of these", ~ev & ~other), (1, "all", pd.Series(True, index=r.index))]
     out = [{"level": lv, "group": g, "unit": "borrower-quarters", "count": int(k.sum()), "share": k.sum() / len(r)}
            for lv, g, k in groups]
     e = r[ev]
-    entries = e.loc[flag[ev], ["borrower", "entry_q"]].drop_duplicates()
-    windows = pd.concat([e[["borrower"]].assign(qsort=e["qsort"] + k) for k in range(1, HORIZON + 1)]).drop_duplicates()
-    at = m[(m[["restr_" + k for k in CE.CONCESSIONS]] == 1).any(axis=1)][["borrower", "qsort"]].drop_duplicates()
     for g, unit, n in [("borrowers with an event", "borrowers", e["borrower"].nunique()),
-                       ("non-accrual entries behind the event rows", "entries", len(entries)),
-                       ("concessions behind the event rows", "concessions", len(at.merge(windows)))]:
+                       ("non-accrual entries behind the event rows", "entries",
+                        len(e[["borrower", "event_q"]].drop_duplicates()))]:
         out.append({"level": 1, "group": g, "unit": unit, "count": int(n), "share": np.nan})
     return pd.DataFrame(out)
 
@@ -160,15 +152,16 @@ def unlabelled_exits(m: pd.DataFrame) -> pd.DataFrame:
 
 
 def restructuring_vs_nonaccrual(m: pd.DataFrame) -> pd.DataFrame:
-    """Accruing borrowers with each term change at t, and how many entered non-accrual within the
-    next two quarters, next to those with none: which term changes precede a default. Rows with
-    the non-accrual outcome observed (y_na)."""
-    d = m[m["na_risk_set"].astype(bool) & m["y_na"].notna()]
+    """Accruing borrowers with each term change at t, and how many entered non-accrual (had a
+    credit event) within the next two quarters, next to those with none: which term changes
+    precede a default. Labelled rows. concession marks the three changes where the lender gives
+    something up (credit_events.CONCESSIONS); none of the five is in the outcome."""
+    d = m[m["na_risk_set"].astype(bool) & m["y_event"].notna()]
     out = []
     for name, mask in [*((k, d["restr_" + k] == 1) for k in CE.EVENT_TYPES), ("any", d["restructured"] == 1),
                        ("none", d["restructured"] == 0)]:
-        g = d.loc[mask, "y_na"]
-        out.append({"restructuring_at_t": name, "in_outcome": name in CE.CONCESSIONS, "borrower_quarters": len(g),
+        g = d.loc[mask, "y_event"]
+        out.append({"restructuring_at_t": name, "concession": name in CE.CONCESSIONS, "borrower_quarters": len(g),
                     "entered_non_accrual": int(g.sum()), "entry_rate": g.mean() if len(g) else np.nan})
     return pd.DataFrame(out)
 

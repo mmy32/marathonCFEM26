@@ -1,7 +1,7 @@
 """
 Tests for the early-warning scorecard (src/9_prediction): the borrower-quarter panel (same-loan price
-changes, credit events within two quarters: non-accrual or a lender's concession, unlabelled exits
-in four buckets, sample rules), term changes and loan exits (credit_events.py), filing dates, and
+changes, credit events within two quarters: non-accrual, with term changes counted beside them,
+unlabelled exits in four buckets, sample rules), term changes and loan exits (credit_events.py), filing dates, and
 the estimation helpers (clustered standard errors, no look-ahead, equal-weighted ranking, deciles,
 realized against predicted) and the merge of names that are one company.
 """
@@ -50,7 +50,8 @@ def toy_panel():
     in 2024Q3 and BDC 1 flags it non-accrual in 2024Q4; BDC 2 lends a new loan at 70 in 2024Q4
     (chain 3). Four borrowers held 2024Q1-Q2 that then leave: BETA at par long before maturity,
     DELTA at par at maturity, EPSILON marked at 60, ZETA marked at 90. ETA: held all year at par,
-    its maturity extended by a year in 2024Q3. GAMMA CLO 1: a CLO debt tranche, held all year."""
+    its maturity extended by a year in 2024Q3. THETA: held 2024Q1-Q3 at par, switches to PIK in
+    2024Q3, then leaves. GAMMA CLO 1: a CLO debt tranche, held all year."""
     p1 = [1.00, 0.98, 0.90, 0.85]
     p2 = [1.00, 1.00, 1.00, 0.95]
     t = []
@@ -64,6 +65,7 @@ def toy_panel():
     t += [tranche(5, 1, "GAMMA CLO 1", q, 0.80, 0 if i == 0 else 1, lien="CLO") for i, q in enumerate(Q)]
     t += [tranche(9, 1, "ETA", q, 1.0, 0 if i == 0 else 1, maturity="2029-06-30" if i < 2 else "2030-06-30")
           for i, q in enumerate(Q)]
+    t += [tranche(10, 1, "THETA", q, 1.0, 0 if i == 0 else 1, toggle=(q == "2024Q3")) for i, q in enumerate(Q[:3])]
     tr = pd.DataFrame(t)
     rows = []
     for r in t:
@@ -107,29 +109,29 @@ class TestPanel(unittest.TestCase):
         self.assertAlmostEqual(dd[7], 0.0)
 
     def test_nonaccrual_entry_within_two_quarters(self):
+        # The outcome: some BDC flags the borrower non-accrual at t + 1 or t + 2.
         a = self.m.loc["ACME"]
-        self.assertEqual(a.loc["2024Q1", "y_na"], 0)                  # accruing in 2024Q2 and 2024Q3
-        self.assertEqual(a.loc["2024Q2", "y_na"], 1)                  # flagged in 2024Q4 = t + 2
-        self.assertEqual(a.loc["2024Q2", "entry_q"], MC.q_sort("2024Q4"))
+        self.assertEqual(a.loc["2024Q1", "y_event"], 0)               # accruing in 2024Q2 and 2024Q3
+        self.assertEqual(a.loc["2024Q2", "y_event"], 1)               # flagged in 2024Q4 = t + 2
+        self.assertEqual(a.loc["2024Q2", "event_q"], MC.q_sort("2024Q4"))
         self.assertEqual(a.loc["2024Q2", "outcome_q"], "2024Q3-2024Q4")
         self.assertEqual(a.loc["2024Q2", "y_na_same_lender"], 1)     # BDC 1 reported it accruing in 2024Q2
-        self.assertTrue(np.isnan(a.loc["2024Q3", "y_na"]))           # window runs past the data
+        self.assertTrue(np.isnan(a.loc["2024Q3", "y_event"]))        # window runs past the data
         self.assertEqual(a.loc["2024Q4", "na_status"], 1)
         self.assertFalse(a.loc["2024Q4", "na_risk_set"])             # already on non-accrual
 
-    def test_credit_event_is_non_accrual_or_a_concession(self):
-        # The outcome: non-accrual, or a lender's concession (PIK switch, debt-for-equity,
-        # write-down), at t + 1 or t + 2. ACME's chain 1 switches to PIK in 2024Q3, so 2024Q1
-        # (window 2024Q2-Q3) is an event although ACME is still accruing; non-accrual alone
-        # (y_na, a robustness outcome) says 0.
+    def test_concession_is_counted_beside_the_outcome(self):
+        # A lender's concession (PIK switch, debt-for-equity, write-down) is not a credit event.
+        # ACME's chain 1 switches to PIK in 2024Q3, so 2024Q1 (window 2024Q2-Q3) has a concession
+        # while ACME stays accruing: no event. The robustness outcome y_na_or_concession (the
+        # outcome from 2026-11-16 to 2026-12-03) says 1.
         a = self.m.loc["ACME"]
         self.assertEqual(a.loc["2024Q3", "restr_pik"], 1)
-        self.assertEqual((a.loc["2024Q1", "y_event"], a.loc["2024Q1", "y_na"]), (1, 0))
-        self.assertEqual(a.loc["2024Q1", "event_q"], MC.q_sort("2024Q3"))
+        self.assertTrue(a.loc["2024Q1", "concession_in_window"])
+        self.assertEqual((a.loc["2024Q1", "y_event"], a.loc["2024Q1", "y_na_or_concession"]), (0, 1))
+        self.assertTrue(np.isnan(a.loc["2024Q1", "event_q"]))
         self.assertEqual(a.loc["2024Q2", "y_event"], 1)
-        self.assertEqual(a.loc["2024Q2", "event_q"], MC.q_sort("2024Q3"))    # the switch comes before the flag
-        self.assertEqual(a.loc["2024Q2", "entry_q"], MC.q_sort("2024Q4"))
-        self.assertTrue(np.isnan(a.loc["2024Q3", "y_event"]))                # window runs past the data
+        self.assertEqual(a.loc["2024Q2", "event_q"], MC.q_sort("2024Q4"))    # the flag, not the earlier switch
         self.assertEqual(set(CE.CONCESSIONS), {"pik", "equity", "write_down"})
         self.assertTrue(set(CE.CONCESSIONS) < set(CE.EVENT_TYPES))
 
@@ -139,7 +141,7 @@ class TestPanel(unittest.TestCase):
         e = self.m.loc["ETA"]
         self.assertEqual(e.loc["2024Q3", "restr_maturity"], 1)
         for q in ["2024Q1", "2024Q2"]:
-            self.assertEqual((e.loc[q, "y_event"], e.loc[q, "y_na"], e.loc[q, "y_all_terms"]), (0, 0, 1))
+            self.assertEqual((e.loc[q, "y_event"], e.loc[q, "y_na_or_concession"], e.loc[q, "y_all_terms"]), (0, 0, 1))
             self.assertEqual((e.loc[q, "win_maturity"], e.loc[q, "win_pik"]), (1, 0))
         self.assertTrue(np.isnan(e.loc["2024Q1", "event_q"]))
 
@@ -153,12 +155,19 @@ class TestPanel(unittest.TestCase):
             for name in ["BETA", "DELTA", "EPSILON", "ZETA"]:
                 self.assertTrue(m.loc[(name, q), "exited"])
                 self.assertTrue(np.isnan(m.loc[(name, q), "y_event"]))
-                self.assertTrue(np.isnan(m.loc[(name, q), "y_na"]))
+                self.assertTrue(np.isnan(m.loc[(name, q), "y_na_or_concession"]))
         got = {n: (m.loc[(n, "2024Q2"), "exit_class"], m.loc[(n, "2024Q2"), "exit_class_second"])
                for n in ["BETA", "DELTA", "EPSILON", "ZETA"]}
         self.assertEqual(got, {"BETA": ("repaid", "repaid"), "DELTA": ("repaid", "repaid"),
                                "EPSILON": ("impaired", "impaired"), "ZETA": ("unresolved", "impaired")})
         self.assertFalse(m.loc[("ACME", "2024Q3"), "exited"])                       # window runs past the data
+        # THETA switches to PIK in 2024Q3 and leaves in 2024Q4. A concession is not a credit event,
+        # so 2024Q2 is an exit with no label (repaid at par); the outcome until 2026-12-03 counted it.
+        t = m.loc[("THETA", "2024Q2")]
+        self.assertTrue(t["exited"] and t["concession_in_window"])
+        self.assertTrue(np.isnan(t["y_event"]))
+        self.assertEqual(t["y_na_or_concession"], 1)
+        self.assertEqual((t["exit_class"], t["exit_class_second"]), ("repaid", "repaid"))
 
     def test_event_counts_cover_every_borrower(self):
         m = self.m.reset_index()
@@ -167,13 +176,12 @@ class TestPanel(unittest.TestCase):
         exits = ["exit_" + k for k in CE.EXIT_CLASSES]
         self.assertTrue((c[parts].sum(axis=1) == c["at_risk"]).all())
         self.assertTrue((c[exits].sum(axis=1) == c["exited"]).all())
-        self.assertTrue((c["event_non_accrual"] + c["event_concession_only"] == c["events"]).all())
+        self.assertTrue((c["no_event_concession"] + c["no_event_other_change"] <= c["no_event"]).all())
         q2 = c.loc["2024Q2"]
-        self.assertEqual([q2[k] for k in parts], [1, 1, 4, 0])                      # ACME; ETA; four exits
-        self.assertEqual([q2[k] for k in exits], [2, 0, 1, 1])                      # BETA, DELTA / EPSILON / ZETA
+        self.assertEqual([q2[k] for k in parts], [1, 1, 5, 0])                      # ACME; ETA; five exits
+        self.assertEqual([q2[k] for k in exits], [3, 0, 1, 1])                      # BETA, DELTA, THETA / EPSILON / ZETA
         self.assertEqual((q2["labelled"], q2["events"]), (2, 1))                    # a low-marked exit is not an event
-        self.assertEqual((q2["event_non_accrual"], q2["event_pik"]), (1, 1))        # ACME: flagged, and switched to PIK
-        self.assertEqual(q2["no_event_other_change"], 1)                            # ETA's extension
+        self.assertEqual((q2["no_event_concession"], q2["no_event_other_change"]), (0, 1))   # ETA's extension
         self.assertNotIn("2024Q3", c.index)                                         # window incomplete
         x = MP.unlabelled_exits(m).set_index("exit_class")
         self.assertEqual(x.loc["all", "exits_primary"], x.loc["all", "exits_second"])   # no exit dropped
@@ -184,14 +192,13 @@ class TestPanel(unittest.TestCase):
         b = MP.outcome_breakdown(m)
         rows = b[b["unit"] == "borrower-quarters"].set_index("group")["count"]
         top = b[(b["unit"] == "borrower-quarters") & (b["level"] == 1)].set_index("group")["count"]
-        events = ["non-accrual", "PIK switch, no non-accrual", "write-down only", "debt-for-equity swap only"]
-        self.assertEqual(top[events].sum(), top["credit event"])
-        self.assertEqual(top[["credit event", "spread step-up or extension only (no event)", "none of these"]].sum(),
-                         top["all"])
+        groups = ["credit event: non-accrual", "no credit event: a concession",
+                  "no credit event: a spread step-up or extension only", "no credit event: none of these"]
+        self.assertEqual(top[groups].sum(), top["all"])
         c = MP.event_counts(m).set_index("cal_q").loc["all"]
-        self.assertEqual((top["all"], top["credit event"], top["non-accrual"]),
-                         (c["labelled"], c["events"], c["event_non_accrual"]))
-        self.assertEqual(top["spread step-up or extension only (no event)"], c["no_event_other_change"])
+        self.assertEqual((top["all"], top["credit event: non-accrual"]), (c["labelled"], c["events"]))
+        self.assertEqual(top["no credit event: a concession"], c["no_event_concession"])
+        self.assertEqual(top["no credit event: a spread step-up or extension only"], c["no_event_other_change"])
         self.assertEqual(rows["step-up or extension: an extension"], 1)            # ETA
         n = b.set_index("group")["count"]
         self.assertEqual((n["borrowers with an event"], n["non-accrual entries behind the event rows"]), (1, 1))  # ACME
@@ -499,7 +506,7 @@ class TestFit(unittest.TestCase):
     def test_list_disagreement_groups_partition(self):
         # Every row is on both lists, one, or neither; the groups add back to the rows and events.
         import analysis as A
-        p = self._scores().assign(mark=lambda x: x["pred"][::-1].to_numpy(), y_na=0)
+        p = self._scores().assign(mark=lambda x: x["pred"][::-1].to_numpy())
         t = A.list_disagreement({"w": p}, shares=(0.1, 0.5))
         for s, g in t[t["group"].isin(A.DISAGREEMENT_GROUPS)].groupby("list"):
             self.assertEqual(g["n"].sum(), len(p))
@@ -574,7 +581,7 @@ class TestFit(unittest.TestCase):
 
     def test_ranks_by_outcome_scores_every_borrower(self):
         # Every accruing borrower of the test quarter is ranked, labelled or not, and falls in one
-        # group; events are split by kind; refinanced is listed though empty (no exit dropped).
+        # group; refinanced is listed though empty (no exit dropped).
         import analysis as A
         rng = np.random.default_rng(1)
         n_b, quarters = 80, 8
@@ -587,33 +594,30 @@ class TestFit(unittest.TestCase):
         m["pik_switch"] = (rng.random(len(m)) < 0.1).astype(float)
         m["pik_past_year"] = (rng.random(len(m)) < 0.1).astype(float)
         m[CFG.OUTCOME] = (rng.random(len(m)) < 0.3).astype(float)
-        m["flag_in_window"] = (m[CFG.OUTCOME] == 1) & (rng.random(len(m)) < 0.5)
         gone = rng.random(len(m)) < 0.1
-        m.loc[gone, [CFG.OUTCOME, "exited", "exit_class", "flag_in_window"]] = [np.nan, True, "impaired", False]
+        m.loc[gone, [CFG.OUTCOME, "exited", "exit_class"]] = [np.nan, True, "impaired"]
         t = A.ranks_by_outcome(m, 6, [8]).set_index("what_happened")
         self.assertEqual(t.loc["all", "borrower_quarters"], n_b)
         self.assertEqual(t.drop("all")["borrower_quarters"].sum(), n_b)
         self.assertEqual(t.loc["left the books: refinanced", "borrower_quarters"], 0)
         self.assertEqual(t.loc["all", "in_riskiest_tenth"], n_b // 10)
-        events = t.loc[["credit event: non-accrual", "credit event: concession only"], "borrower_quarters"].sum()
+        events = t.loc["credit event", "borrower_quarters"]
         last = m[m["qsort"] == 8]
         self.assertEqual(events, (last[CFG.OUTCOME] == 1).sum())
         self.assertAlmostEqual(t.loc["all", "labelled_share"], last[CFG.OUTCOME].notna().mean())
         self.assertTrue(np.isnan(t.loc["no credit event", "roc_auc_vs_no_event"]))
 
     def test_auc_by_event_splits_the_events(self):
-        # Each kind is its events against the same no-event rows: non-accrual and concession only
-        # split the events, and so do first at t + 1 and first at t + 2. A benchmark identical to the
-        # scorecard gains exactly nothing.
+        # Each kind is its events against the same no-event rows: first at t + 1 and first at t + 2
+        # split the events. A benchmark identical to the scorecard gains exactly nothing.
         import analysis as A
         p = self._scores()
         ev = p.index[p["y"] == 1]                                       # rows 0, 1, 20, 22
-        p["flag_in_window"] = p.index.isin(ev[:2])
         p["event_q"] = (p["qsort"] + np.where(p.index.isin(ev[1:3]), 2, 1)).where(p["y"] == 1)
         t = A.auc_by_event({"w": p.assign(mark=p["pred"][::-1].to_numpy())}).set_index("events")
         n = t["n_events"]
         self.assertEqual(list(t.index), A.EVENT_KINDS)
-        self.assertEqual(n["non-accrual"] + n["concession only"], n["all events"])
+        self.assertEqual(n["first at t + 1"] + n["first at t + 2"], n["all events"])
         self.assertEqual((n["first at t + 1"], n["first at t + 2"]), (2, 2))
         self.assertTrue((t["n_no_event"] == 36).all())
         self.assertAlmostEqual(t.loc["all events", "scorecard_roc_auc"], roc_auc_score(p["y"], p["pred"]))
