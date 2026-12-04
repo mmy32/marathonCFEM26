@@ -102,24 +102,39 @@ chart (463 x 174 px on the 1920 px slide) with labels of 13 to 14 px, like the p
 On a computer without Arial, matplotlib's DejaVu Sans stands in and those two PNGs differ from the
 committed ones.
 
-`scripts/run_presentation_charts.py` draws every chart in the final presentation:
+`scripts/run_presentation_charts.py` draws every chart in the final presentation (51 slides; most
+topics take two or three slides that highlight one part at a time):
 
-| Final presentation slide | Chart in `outputs/final_presentation/` | Drawn from these files in `outputs/` |
+| Final presentation slides | Chart in `outputs/final_presentation/` | Drawn from these files in `outputs/` |
 |---|---|---|
-| 3 BDC growth | `fair_value.png` | `eda_plots/bdc_growth.csv` |
-| 4 Index vs CDLI | `index_vs_cdli.png` | `index_construction_plots/index_vs_cdli_returns.csv` |
-| 5 Midterm measures | `midterm_crowding.png`, `midterm_disagreement.png`, `midterm_pik.png` | `risk_monitor/signals/`: `crowding_distribution.csv`, `disagreement_percentiles.csv`, `warning_tail_summary.csv` |
-| 6 Changes in loan terms | `term_changes.png` | `model/restructuring_vs_nonaccrual.csv` |
-| 7 Each sign on its own | `signs.png` | `model/event_rates_by_bucket.csv` |
-| 8 Choosing the signs | `sign_selection.png` | `model/sign_selection.csv` |
-| 9 Model | `odds_ratios.png` | `model/coefficients.csv` |
-| 10 Test design | `test_design.png` | `model/`: `event_counts.csv`, `rolling_by_quarter.csv`, `duplicate_check.csv`, `scorecard_2026Q2_companies.csv` |
-| 12 Watch list | `watch_list.png` | `model/oos_capture.csv` |
-| 13 Where the gain comes from | `event_profile.png`, `gain_by_quarter.png` | `model/`: `event_profile.csv`, `rolling_by_quarter.csv` |
-| 14 Predicted and actual event rates | `deciles.png` | `model/oos_deciles.csv` |
-| 15 Case studies | `medallia.png`, `first_brands.png` | `risk_monitor/distress/case_studies/`: `medallia_quarterly.csv`, `first_brands_group_quarterly.csv`; `model/case_study_ranks.csv` |
-| 17 Sectors | `sectors.png` | `model/scorecard_2026Q2_companies.csv` |
-| 19 Correlations (backup) | `correlations.png` | `model/predictor_correlations.csv` |
+| 3-5 Case study: Medallia | `medallia.png` | `risk_monitor/distress/case_studies/medallia_quarterly.csv`, `model/case_study_ranks.csv` |
+| 6-8 Headline result: the riskiest tenth | `riskiest_tenth.png` | `model/oos_deciles.csv` |
+| 12 Data: our index vs the CDLI | `index_vs_cdli.png` | `index_construction_plots/index_vs_cdli_returns.csv` |
+| 13-15 Signal 1: lender valuations | `event_profile.png` | `model/event_profile.csv` |
+| 16-18 Case study: Athletico | `athletico.png` | `risk_monitor/distress/case_studies/athletico_management_quarterly.csv`, `model/case_study_ranks.csv` |
+| 19-21 Signal 2: PIK switches at the same mark | `pik_by_mark.png` | `model/pik_switch_hypotheses.csv` (no switch, marked 90 or above = no switch less no switch below 90) |
+| 26-28 Out-of-sample test: design | `test_design.png` | `model/`: `event_counts.csv`, `filing_lags.csv` |
+| 29-30 Ranking accuracy: AUC | `auc.png` | `model/oos_performance.csv` |
+| 31-32 Finding the events: PR-AUC | `pr_auc.png` | `model/oos_performance.csv` |
+| 36-38 Out-of-sample test: seven quarters | `gain_by_quarter.png` | `model/rolling_by_quarter.csv` |
+| 39-41 Limitation: First Brands | `first_brands.png` | `risk_monitor/distress/case_studies/first_brands_group_quarterly.csv`, `model/case_study_ranks.csv` |
+| 45-46 2026Q2 watch list by sector | `sectors.png` | `model/scorecard_2026Q2_companies.csv` |
+| 47-48 Case study: Premier Imaging | `premier_imaging.png` | `risk_monitor/distress/case_studies/premier_imaging_quarterly.csv`, `model/case_study_ranks.csv` |
+
+Slides without a chart: slides 9-11's loan row is Blackstone Private Credit Fund's Medallia loan in
+its Q1 2025 10-Q (`data/final_dataset/`); slide 12's counts follow the midterm (slides 6-7 above)
+and its 0.95 correlation is in `index_construction_plots/index_vs_cdli_stats.csv`. Slides 24-25's
+logistic regression example is Medallia's Q1 2025 row in `model/case_study_ranks.csv`, and its
+11-point comparison comes from `model/coefficients.csv`. Slides 33-35's Computer Data Source
+quarters and ranks, and slide 41's count of missed non-accruals, come from `model/oos_predictions.csv`,
+`model/model_panel.csv` and `data/final_dataset/FINAL_DATASET.csv`. Slide 42's case-study ranks come
+from `model/case_study_ranks.csv`, and slides 43-44's top ten and 49-51's figures from
+`model/scorecard_2026Q2_companies.csv`.
+
+The script also still draws the charts of the presentation's longer earlier version, which no slide
+uses now: `term_changes.png`, `odds_ratios.png`, `fair_value.png`, `signs_now.png`, `signs_past.png`,
+`sign_selection.png`, `watch_list.png`, `deciles.png`, `correlations.png` and the three
+`midterm_*.png`.
 
 These charts are also drawn in Arial at their size on the slide (1920 x 1080 px), at twice that
 resolution, so each image is placed at half its width and height in pixels.
