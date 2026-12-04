@@ -8,11 +8,11 @@ the dataset for two things:
   growth, a BDC loan index against the CDLI, borrower warning signs (crowding, disagreement on
   value, PIK), each BDC's exposure to flagged borrowers, case studies and data-center lending.
 - **The early-warning scorecard** (after the midterm): ranks borrowers by the chance of a credit
-  event within the next two quarters (non-accrual, or a lender's concession: a switch to paying
-  interest in kind, a debt-for-equity swap, a write-down), from five signs (a low mark, a fall
-  this quarter and over the past year, a switch to paying interest in kind this quarter or in the
-  three quarters before). A markdown is only ever an input, never the outcome.
-  Start with [docs/14](docs/14_early_warning_model.md).
+  event within the next two quarters (a BDC puts the borrower's debt on non-accrual), from four
+  signs (a low mark, a fall this quarter and over the past year, a switch to paying interest in
+  kind in the three quarters before). A markdown is only ever an input, never the outcome, and a
+  lender's concession (a switch to paying interest in kind, a debt-for-equity swap, a write-down)
+  is counted beside the outcome, not in it. Start with [docs/14](docs/14_early_warning_model.md).
 
 All analysis reads one file: `data/final_dataset/FINAL_DATASET.csv`.
 
@@ -89,14 +89,18 @@ that `plot_data_coverage.py` prints.
 | Data: filings, BDCs, holdings, borrowers | `src/1_data_processing/dataset_overview.py` | `eda_plots/dataset_overview.csv` |
 | BDC fair value, $241B (2023Q1) to $528B (2026Q2) | `src/1_data_processing/bdc_growth.py` | `eda_plots/bdc_growth.csv` |
 | Model sample, events, exits, the PIK callout | `scripts/run_model.py` | `model/sample_waterfall.csv`, `outcome_breakdown.csv`, `exits_unlabelled.csv`, `restructuring_vs_nonaccrual.csv` |
+| The four signs and the AUC gains that kept or dropped them | `scripts/run_model.py` | `model/sign_selection.csv` |
 | Medallia chart | `scripts/run_distress_event_study.py` | `risk_monitor/distress/case_studies/medallia_marks_poster.png` |
 | Medallia's rank each quarter | `scripts/run_model.py` | `model/case_study_ranks.csv` |
-| Scorecard chart and results table | `scripts/run_model.py` | `model/oos_capture_curve.png`, `oos_capture.csv`, `oos_benchmarks.csv`, `oos_auc_by_event.csv` |
+| Score decile chart | `scripts/run_presentation_charts.py` | `final_presentation/poster_deciles.png`, drawn from `model/oos_deciles.csv` |
+| Results table | `scripts/run_model.py` | `model/oos_benchmarks.csv`, `oos_capture.csv`, `oos_auc_by_event.csv`, `rolling_by_quarter.csv` |
 | Next step: the blind test, scored now with today's coefficients | `scripts/run_model.py` | `model/blind_test_2026Q1_scores.csv` |
 
-The two poster charts are drawn at the size they are placed on the poster, with every label at
-7.5 pt in Arial, the poster's typeface, so they are inserted at 100%. On a computer without Arial,
-matplotlib's DejaVu Sans stands in and those two PNGs differ from the committed ones.
+The two poster charts are drawn at the size they are placed on the poster, in Arial, the poster's
+typeface, so they are inserted at 100%: the Medallia chart with every label at 7.5 pt, the decile
+chart (463 x 174 px on the 1920 px slide) with labels of 13 to 14 px, like the poster's chart notes.
+On a computer without Arial, matplotlib's DejaVu Sans stands in and those two PNGs differ from the
+committed ones.
 
 `scripts/run_presentation_charts.py` draws every chart in the final presentation:
 
@@ -203,3 +207,9 @@ steps:
   `is_distress_amendment`); the scorecard is benchmarked against the mark alone. Files not
   covered by the poster or the sponsor's agenda moved out: the data-center study (`src/6_data_center/`,
   docs/10) and two superseded model scripts (`run_simple_models.py`, `run_calibration_eval.py`).
+- 2026-12-03: the outcome back to non-accrual alone (a lender's concession is counted beside it,
+  and the wider outcome is a robustness row); the sign rule and caps applied unchanged to the same
+  five candidates kept four signs (the PIK switch this quarter dropped). Every output, the
+  presentation charts and the look-ahead check rerun. The poster's results chart is now the score
+  deciles (`poster_deciles.png`, from `scripts/run_presentation_charts.py`) in place of the capture
+  curve.

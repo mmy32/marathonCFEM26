@@ -1,10 +1,10 @@
 """Tables for the early-warning scorecard (src/9_prediction): the signs one by one (event rates by
 bucket, the PIK-switch hypotheses, the mark path before an event), the in-sample coefficients,
-the sign selection, the out-of-sample test (against the mark alone, overall and by kind of
-event), robustness, the scorecard itself and the case studies' ranks. One outcome
+the sign selection, the out-of-sample test (against the mark alone, overall and by when the
+event first shows), robustness, the scorecard itself and the case studies' ranks. One outcome
 throughout (config.OUTCOME): an accruing borrower has a credit event within the next two quarters,
-i.e. non-accrual or a lender's concession (PIK switch, debt-for-equity, write-down). Any other
-outcome appears only as a labelled robustness row."""
+i.e. some BDC flags its debt non-accrual. Any other outcome appears only as a labelled robustness
+row."""
 from __future__ import annotations
 
 import numpy as np
@@ -86,19 +86,18 @@ def pik_hypotheses(m: pd.DataFrame, fit_end: int) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
-PROFILE_GROUPS = ["entered non-accrual", "concession, no non-accrual", "no credit event"]
+PROFILE_GROUPS = ["entered non-accrual", "no credit event"]
 
 
 def event_profile(m: pd.DataFrame, fit_end: int, horizon: int = 4) -> pd.DataFrame:
     """Mark path around a credit event: for borrowers with an event at e (t + 1 or t + 2, the first
-    quarter of the event), their mark at quarters e - horizon .. e (k = -horizon .. 0), split into
-    those flagged non-accrual in the window and those with a concession only; for borrowers
-    without an event, the same around e = t + 1."""
+    quarter flagged non-accrual), their mark at quarters e - horizon .. e (k = -horizon .. 0); for
+    borrowers without an event, the same around e = t + 1."""
     d = labelled_risk_set(m, fit_end)
     full = m.set_index(["borrower", "qsort"])
-    ev, flag = d[OUTCOME] == 1, d["flag_in_window"].astype(bool)
+    ev = d[OUTCOME] == 1
     out = []
-    for group, g in zip(PROFILE_GROUPS, [d[ev & flag], d[ev & ~flag], d[~ev]]):
+    for group, g in zip(PROFILE_GROUPS, [d[ev], d[~ev]]):
         for k in range(-horizon, 1):
             e = g["event_q"].fillna(g["qsort"] + 1).astype(int)
             px = full["price"].reindex(pd.MultiIndex.from_arrays([g["borrower"], e + k]))
@@ -230,8 +229,7 @@ BENCHMARKS = {BENCHMARK: "mark"}
 
 def oos_windows(m: pd.DataFrame, roll: pd.DataFrame, train_end: int, test_preds: pd.DataFrame) -> dict:
     """The out-of-sample windows, one row per labelled borrower-quarter with the scorecard's score
-    (pred), the mark alone's (mark) and what the event was (y_na and flag_in_window: a non-accrual
-    in the window; event_q: the quarter the event first shows): the development quarters (each
+    (pred), the mark alone's (mark) and event_q, the quarter the event first shows: the development quarters (each
     scored by a fit on the windows closed by then, as in sign_selection), the test (`test_preds`
     from oos_test), and two more windows scored the same rolling way: the quarters after
     development (the gap quarter and the test quarter, whose rolling fit is the test's fit) and
@@ -247,7 +245,7 @@ def oos_windows(m: pd.DataFrame, roll: pd.DataFrame, train_end: int, test_preds:
     for w, (c, k) in windows.items():
         out[w] = (c[keys + ["cal_q", "y", "pred"]].merge(k[keys + ["pred"]].rename(columns={"pred": "mark"}),
                                                         on=keys, validate="one_to_one")
-                  .merge(m[keys + ["y_na", "flag_in_window", "event_q"]], on=keys, validate="one_to_one"))
+                  .merge(m[keys + ["event_q"]], on=keys, validate="one_to_one"))
     return out
 
 
@@ -291,21 +289,20 @@ def benchmark_comparison(windows: dict, shares: tuple = (0.10, 0.20)) -> pd.Data
     return pd.DataFrame(rows)
 
 
-EVENT_KINDS = ["all events", "non-accrual", "concession only", "first at t + 1", "first at t + 2"]
+EVENT_KINDS = ["all events", "first at t + 1", "first at t + 2"]
 
 
 def auc_by_event(windows: dict) -> pd.DataFrame:
-    """How well the one scorecard, and the mark alone, find each kind of credit event, in each
-    window of oos_windows: ROC-AUC of each kind of event against the borrowers with no event, the
-    other events left out. Kinds: all events; those with a non-accrual in the window, and those
-    with a concession only; those that first show at t + 1, and those that first show at t + 2
-    (nothing at t + 1: two quarters ahead). The scorecard's gain over the mark alone has a paired
-    borrower-resampled 95% interval (evaluation.auc_gain)."""
+    """How well the one scorecard, and the mark alone, find the credit events by when they first
+    show, in each window of oos_windows: ROC-AUC of each kind of event against the borrowers with no
+    event, the other events left out. Kinds: all events; those first flagged at t + 1; and those
+    first flagged at t + 2 (nothing at t + 1: two quarters ahead). The scorecard's gain over the
+    mark alone has a paired borrower-resampled 95% interval (evaluation.auc_gain)."""
     rows = []
     for w, p in windows.items():
         ev, none = p["y"] == 1, p["y"] == 0
-        na, first = p["flag_in_window"].astype(bool), p["event_q"] - p["qsort"]
-        kinds = dict(zip(EVENT_KINDS, [ev, ev & na, ev & ~na, ev & (first == 1), ev & (first == 2)]))
+        first = p["event_q"] - p["qsort"]
+        kinds = dict(zip(EVENT_KINDS, [ev, ev & (first == 1), ev & (first == 2)]))
         for kind, k in kinds.items():
             d = p[k | none]
             g, lo, hi = auc_gain(d, d.assign(pred=d["mark"]))
@@ -322,13 +319,13 @@ DISAGREEMENT_GROUPS = ["scorecard only", "mark alone only", "both", "neither"]
 def list_disagreement(windows: dict, shares: tuple = (0.10, 0.20)) -> pd.DataFrame:
     """Who each watchlist adds: on the riskiest `share` of each quarter's borrowers, by the scorecard
     and by the mark alone, every borrower-quarter is in one group (on both lists, on the
-    scorecard's only, on the mark's only, on neither). Per group: borrowers, credit events, the event
-    rate with a 95% interval, events with a non-accrual. One more row per list: the event rate of
-    the scorecard-only picks minus that of the mark-only picks, with a paired interval (both rates
-    on the same borrower resamples)."""
+    scorecard's only, on the mark's only, on neither). Per group: borrowers, credit events and the
+    event rate with a 95% interval. One more row per list: the event rate of the scorecard-only
+    picks minus that of the mark-only picks, with a paired interval (both rates on the same
+    borrower resamples)."""
     rows = []
     for w, p in windows.items():
-        y, na = p["y"].to_numpy(float), (p["y_na"] == 1).to_numpy(float)
+        y = p["y"].to_numpy(float)
         codes, uniq = pd.factorize(p["borrower"])
         for s in shares:
             a = (quarter_rank(p) <= s).to_numpy()
@@ -338,8 +335,7 @@ def list_disagreement(windows: dict, shares: tuple = (0.10, 0.20)) -> pd.DataFra
                 lo, hi = ratio_ci(y[k], np.ones(k.sum()), p["borrower"].to_numpy()[k])
                 rows.append({"window": w, **_quarters(p), "list": s, "group": g, "n": int(k.sum()),
                              "events": int(y[k].sum()), "event_rate": y[k].mean() if k.any() else np.nan,
-                             "rate_lo": lo, "rate_hi": hi,
-                             "events_with_non_accrual": int((y * na)[k].sum())})
+                             "rate_lo": lo, "rate_hi": hi})
             cols = np.column_stack([y * groups["scorecard only"], groups["scorecard only"],
                                     y * groups["mark alone only"], groups["mark alone only"]])
             G = np.zeros((len(uniq), 4))
@@ -354,26 +350,24 @@ def list_disagreement(windows: dict, shares: tuple = (0.10, 0.20)) -> pd.DataFra
 
 def ranks_by_outcome(m: pd.DataFrame, train_end: int, test_qs: list[int]) -> pd.DataFrame:
     """Where the scorecard of the out-of-sample test ranked every accruing borrower of the test
-    quarters, labelled or not, by what happened next: a credit event (split into those flagged
-    non-accrual and those with a concession only), no event, left every BDC's books (by exit
-    bucket, primary cutoff; refinanced is empty by construction) or status unknown. Deciles are
-    taken within the quarter over all of them. roc_auc_vs_no_event ranks each group against the
-    borrowers with no event: how well the one scorecard finds each kind of event, and whether it
-    also flags the exits it was not fitted on (partly by construction for the impaired: an exit
-    marked well below par is impaired). labelled_share on the last row is the test's coverage."""
+    quarters, labelled or not, by what happened next: a credit event (non-accrual), no event,
+    left every BDC's books (by exit bucket, primary cutoff; refinanced is empty by construction)
+    or status unknown. Deciles are taken within the quarter over all of them. roc_auc_vs_no_event
+    ranks each group against the borrowers with no event: how well the scorecard finds the
+    events, and whether it also flags the exits it was not fitted on (partly by construction for
+    the impaired: an exit marked well below par is impaired). labelled_share on the last row is
+    the test's coverage."""
     d = model_frame(m, SCORECARD, labelled=False)
     p = split_predictions(d, SCORECARD, train_end, test_qs)
     p["decile"] = score_decile(p)
-    p = p.merge(m[["borrower", "qsort", "exited", "exit_class", "window_complete", "flag_in_window"]],
-                on=["borrower", "qsort"])
+    p = p.merge(m[["borrower", "qsort", "exited", "exit_class", "window_complete"]], on=["borrower", "qsort"])
     p = p[p["window_complete"].astype(bool)]
-    exited, flag = p["exited"].astype(bool), p["flag_in_window"].astype(bool)
+    exited = p["exited"].astype(bool)
     left = ("left the books: " + p["exit_class"].astype(str)).to_numpy(dtype=object)
-    p["what_happened"] = np.select([(p["y"] == 1) & flag, p["y"] == 1, p["y"] == 0, exited],
-                                   ["credit event: non-accrual", "credit event: concession only", "no credit event", left],
+    p["what_happened"] = np.select([p["y"] == 1, p["y"] == 0, exited], ["credit event", "no credit event", left],
                                    "status unknown")
-    order = (["credit event: non-accrual", "credit event: concession only", "no credit event"]
-             + [f"left the books: {k}" for k in CE.EXIT_CLASSES] + ["status unknown"])
+    order = (["credit event", "no credit event"] + [f"left the books: {k}" for k in CE.EXIT_CLASSES]
+             + ["status unknown"])
     g = p.assign(top10=p["decile"] == 10, top20=p["decile"] >= 9).groupby("what_happened")
     t = g.agg(borrower_quarters=("pred", "size"), in_riskiest_tenth=("top10", "sum"),
               in_riskiest_fifth=("top20", "sum"), mean_probability=("pred", "mean")).reindex(order)
@@ -507,15 +501,16 @@ def case_ranks(m: pd.DataFrame, borrowers, quarters) -> pd.DataFrame:
     by then, every accruing borrower ranked, labelled or not). top_share is the rank over the
     borrowers ranked (0.01 = the riskiest 1%). mark_rank ranks the same borrowers by the mark alone,
     lowest first, which is the order a logit on the mark gives. A borrower is ranked only in the
-    quarters it is held and accruing."""
+    quarters it is held and accruing. pik_switch (a switch this quarter) is context for the case
+    charts, not a sign of the scorecard."""
     names = set(norm_name(pd.Series(list(borrowers))))
     out = []
     for q in quarters:
-        card = scorecard(m, q, SCORECARD)
+        card = scorecard(m, q, SCORECARD + ["pik_switch"])
         card["mark_rank"] = card["price"].rank(method="first").astype(int)
         out.append(card[card["borrower"].isin(names)].assign(borrowers=len(card)))
     t = pd.concat(out, ignore_index=True)
     t["top_share"], t["mark_top_share"] = t["rank"] / t["borrowers"], t["mark_rank"] / t["borrowers"]
     cols = ["borrower", "cal_q", "outcome_q", "borrowers", "rank", "top_share", "decile", "probability", "mark_rank",
-            "mark_top_share"] + SCORECARD + ["y"]
+            "mark_top_share"] + SCORECARD + ["pik_switch", "y"]
     return t[cols].sort_values(["borrower", "cal_q"]).reset_index(drop=True)

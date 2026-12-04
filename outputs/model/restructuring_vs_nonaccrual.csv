@@ -1,4 +1,4 @@
-restructuring_at_t,in_outcome,borrower_quarters,entered_non_accrual,entry_rate
+restructuring_at_t,concession,borrower_quarters,entered_non_accrual,entry_rate
 pik,True,1122,82,0.07308377896613191
 spread,False,1256,36,0.028662420382165606
 maturity,False,2367,37,0.01563160118293198

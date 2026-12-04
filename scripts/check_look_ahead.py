@@ -43,7 +43,7 @@ KEYS = ["borrower", "qsort"]
 KNOWN_AT_T = ["price", "d_price", "pik_switch", "pik_past_year", "max_drawdown", "dispersion", "has_dispersion", "crowding",
               "fv_debt", "priced_share", "na_status", "na_ever", "in_sample", "na_risk_set",
               "restr_pik", "restr_spread", "restr_maturity", "restr_equity", "restr_write_down"]
-CLOSED_BY_T = ["y_event", "y_na", "y_all_terms", "event_q"]      # signal quarters <= T - HORIZON
+CLOSED_BY_T = ["y_event", "y_na_or_concession", "y_all_terms", "event_q"]      # signal quarters <= T - HORIZON
 
 
 def build(final_csv: Path) -> pd.DataFrame:

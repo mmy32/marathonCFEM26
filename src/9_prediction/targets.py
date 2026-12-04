@@ -1,12 +1,13 @@
 """The outcomes of the early-warning model (src/9_prediction), built on top of the borrower-quarter signs.
-Classification: y_event = 1 if an accruing borrower has a credit event at t + 1 or t + 2 (any BDC
-flags it non-accrual, or a lender makes a concession on one of its loans: a switch to PIK, a
-debt-for-equity swap, a cost write-down; credit_events.CONCESSIONS), 0 if it is held and known
-accruing in both quarters with no concession, missing otherwise: it left every BDC's books before
-the window closed without an event (exited; exit_class repaid / refinanced / impaired /
-unresolved, credit_events.py), its status is unknown, or the window runs past the data. A mark
-never enters this outcome. Robustness: y_na (non-accrual alone, the outcome until 2026-11-16),
-y_na_first, y_na_same_lender, y_all_terms."""
+Classification: y_event = 1 if an accruing borrower has a credit event at t + 1 or t + 2, that is,
+any BDC flags its debt non-accrual; 0 if it is held and known accruing in both quarters, missing
+otherwise: it left every BDC's books before the window closed without an event (exited; exit_class
+repaid / refinanced / impaired / unresolved, credit_events.py), its status is unknown, or the window
+runs past the data. A mark never enters this outcome, and neither does a change in loan terms: the
+five term changes (credit_events.EVENT_TYPES) are counted beside it. Robustness: y_na_first,
+y_na_same_lender, y_na_or_concession (non-accrual or a lender's concession: a switch to PIK, a
+debt-for-equity swap or a cost write-down; the outcome from 2026-11-16 to 2026-12-03) and
+y_all_terms (non-accrual or any of the five term changes)."""
 from __future__ import annotations
 
 import numpy as np
@@ -72,11 +73,12 @@ def add_targets(b: pd.DataFrame, rows: pl.DataFrame, tr: pd.DataFrame) -> tuple[
     window, the outcomes over t + 1 .. t + HORIZON and the exits. tr: the
     tranche-quarter panel. Returns (the frame, build_credit_events' loan-level frames).
 
-    y_event is the outcome; event_q is the first quarter of the event; win_pik, win_spread,
-    win_maturity, win_equity, win_write_down say which term changes fall in the window.
-    Restructurings at t: restr_pik, restr_spread, restr_maturity, restr_equity, restr_write_down,
-    restructured. Robustness outcomes: y_na (non-accrual alone; y_na_first, y_na_same_lender are
-    its variants) and y_all_terms (non-accrual or any of the five term changes)."""
+    y_event is the outcome (non-accrual in the window, flag_in_window); event_q is the first
+    quarter flagged; win_pik, win_spread, win_maturity, win_equity, win_write_down say which term
+    changes fall in the window, concession_in_window and restr_in_window whether any of the three
+    concessions or of all five does. Restructurings at t: restr_pik, restr_spread, restr_maturity,
+    restr_equity, restr_write_down, restructured. Robustness outcomes: y_na_first and
+    y_na_same_lender (variants of the outcome), y_na_or_concession and y_all_terms."""
     t = named_tranches(tr)
     # non-accrual status and debt fair value from every debt row
     d = debt_rows(rows)
@@ -95,7 +97,7 @@ def add_targets(b: pd.DataFrame, rows: pl.DataFrame, tr: pd.DataFrame) -> tuple[
     held = b[[f"held_{k}" for k in range(1, HORIZON + 1)]].to_numpy()
     b["window_complete"] = b["qsort"] + HORIZON <= max(b["qsort"].max(), s["qsort"].max())
     b["flag_in_window"] = (st == 1).any(axis=1)
-    b["entry_q"] = (b["qsort"] + (st == 1).to_numpy().argmax(axis=1) + 1).where(b["flag_in_window"])
+    b["event_q"] = (b["qsort"] + (st == 1).to_numpy().argmax(axis=1) + 1).where(b["flag_in_window"])
     clean = (st == 0).all(axis=1)
     at_risk = (b["na_status"] == 0) & b["window_complete"]
 
@@ -120,21 +122,15 @@ def add_targets(b: pd.DataFrame, rows: pl.DataFrame, tr: pd.DataFrame) -> tuple[
     for c in ["restr_in_window", "concession_in_window"]:
         b[c] = b[c].astype(bool)
 
-    # the outcome: non-accrual or a concession in the window; and the quarter it first happens
-    b["event_in_window"] = b["flag_in_window"] | b["concession_in_window"]
-    b["y_event"] = label(b["event_in_window"])
-    hit = []
-    for k, a in enumerate(ahead, start=1):
-        c = a.loc[a["concession"] == 1, ["borrower", "qsort"]].assign(_c=True)
-        hit.append((b[f"na_status_{k}"] == 1).to_numpy()
-                   | b[["borrower", "qsort"]].merge(c, how="left")["_c"].fillna(False).to_numpy(dtype=bool))
-    hit = np.column_stack(hit)
-    b["event_q"] = (b["qsort"] + hit.argmax(axis=1) + 1).where(hit.any(axis=1))
-    b["y_na"] = label(b["flag_in_window"])                               # robustness: non-accrual alone
-    b["y_all_terms"] = label(b["flag_in_window"] | b["restr_in_window"])   # robustness: any of the five
+    # the outcome: non-accrual in the window (event_q, above, is the quarter first flagged)
+    b["y_event"] = label(b["flag_in_window"])
+    # robustness: non-accrual or a concession (the outcome from 2026-11-16 to 2026-12-03), and
+    # non-accrual or any of the five term changes
+    b["y_na_or_concession"] = label(b["flag_in_window"] | b["concession_in_window"])
+    b["y_all_terms"] = label(b["flag_in_window"] | b["restr_in_window"])
 
     # exits: left every BDC's books before the window closed, with no event in it
-    b["exited"] = b["window_complete"] & ~b["event_in_window"] & ~held.all(axis=1)
+    b["exited"] = b["window_complete"] & ~b["flag_in_window"] & ~held.all(axis=1)
     b["exit_q"] = (b["qsort"] + (~held).argmax(axis=1) + 1).where(b["exited"])
     ex = b[b["exited"]]
     for k, col in [("primary", "exit_class"), ("second", "exit_class_second")]:
@@ -144,10 +140,10 @@ def add_targets(b: pd.DataFrame, rows: pl.DataFrame, tr: pd.DataFrame) -> tuple[
     b["na_status_next"] = b["na_status_1"]
     b["has_next"] = b["held_1"]
 
-    b["y_na_first"] = b["y_na"].where(b["na_ever"] == 0)
+    b["y_na_first"] = b["y_event"].where(b["na_ever"] == 0)
     same = same_lender_entries(ls).assign(_same=1.0)
     b = b.merge(same, on=["borrower", "qsort"], how="left")
-    b["y_na_same_lender"] = b["y_na"].where((b["y_na"] == 0) | (b["_same"] == 1))   # other entries dropped
+    b["y_na_same_lender"] = b["y_event"].where((b["y_event"] == 0) | (b["_same"] == 1))   # other entries dropped
     b = b.drop(columns="_same")
 
     return b, ev

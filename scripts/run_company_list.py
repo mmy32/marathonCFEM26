@@ -7,7 +7,7 @@ lender, under another name, has the company on non-accrual. src/9_prediction/bor
 lists the names that are one company (docs/14, "Duplicate names").
 
 Merges those names, rebuilds the borrower-quarter panel in memory as run_model.py does, and ranks
-the companies of the latest quarter with the same five signs, refitted on the merged data. Writes
+the companies of the latest quarter with the scorecard's signs, refitted on the merged data. Writes
 outputs/model/scorecard_2026Q2_companies.csv. run_model.py, its test and the saved blind-test
 scores do not use the merged names.
 

@@ -7,6 +7,10 @@ of some labels are set here. Each chart is drawn at its size on the 1920 x 1080 
 colors, with text of at least 24 px, and saved with two image pixels per slide pixel. The typeface
 is Arial, as on the slides; on a computer without it, DejaVu Sans stands in and the PNGs differ.
 
+It also draws the poster's chart of the event rate by score decile, at the size it is placed on the
+poster (463 x 174 px), with labels of 13 to 14 px like the poster's chart notes, and saves it with six
+image pixels per poster pixel.
+
 Run the other scripts in the README's quick start first. Takes about 10 seconds."""
 from __future__ import annotations
 
@@ -39,6 +43,7 @@ CASES_DIR = RISK_MONITOR_DIR / "distress" / "case_studies"
 TEST_Q = TEST_QS[0]
 
 SLIDE, CARD = "#F2F6F9", "#E3EAF2"                                    # the slide and a panel on it
+POSTER_PANEL = "#FCFCFA"                                              # the panel behind the poster's charts
 INK, BODY, MUTED, AXIS, GRID = "#1D243E", "#3A4358", "#5B6476", "#A9B4C2", "#D3DCE6"
 BLUE, SOFT = "#2A78D6", "#9CC1EC"                                     # the scorecard; earlier quarters
 DEEP, PALE = "#1F5FAF", "#CFDDEE"
@@ -86,11 +91,14 @@ def line(ax, x, y, color, width=4.0, dot=0.0):
         dots(ax, x, y, color, dot)
 
 
-def bar(page, x, y, w, h, color, column=True, r=4):
+def bar(page, x, y, w, h, color, column=True, r=4, down=False):
     """A bar whose top left is at (x, y), with the corners of its data end rounded: the top of a
-    column, or the right of a row."""
+    column (the bottom if it hangs `down`, for a negative value), or the right of a row."""
     r = min(r, w / 2, h) if column else min(r, w, h / 2)
-    if column:
+    if column and down:
+        pts = [(x, y), (x, y + h - r), (x, y + h), (x + r, y + h), (x + w - r, y + h), (x + w, y + h),
+               (x + w, y + h - r), (x + w, y)]
+    elif column:
         pts = [(x, y + h), (x, y + r), (x, y), (x + r, y), (x + w - r, y), (x + w, y), (x + w, y + r), (x + w, y + h)]
     else:
         pts = [(x, y), (x + w - r, y), (x + w, y), (x + w, y + r), (x + w, y + h - r), (x + w, y + h),
@@ -102,11 +110,16 @@ def bar(page, x, y, w, h, color, column=True, r=4):
 
 def columns(page, values, scale, x, w, base, gap, colors, labels=None, bold=()):
     """Columns across w px from x, `scale` px tall per unit, standing on a line at y = base, with
-    their labels on top. Returns the columns' centers."""
+    their labels on top (a negative value hangs below the line, with its label underneath).
+    Returns the columns' centers."""
     n = len(values)
     each = (w - gap * (n - 1)) / n
     at = x + each / 2 + np.arange(n) * (each + gap)
     for i, (a, v, color, s) in enumerate(zip(at, values, colors, labels or [""] * n)):
+        if v < 0:
+            bar(page, a - each / 2, base, each, -v * scale, color, down=True)
+            text(page, a, base - v * scale + 8, s, color=INK, bold=i in bold, ha="center", va="top")
+            continue
         bar(page, a - each / 2, base - v * scale, each, v * scale, color)
         text(page, a, base - v * scale - 8, s, color=INK, bold=i in bold, ha="center", va="bottom")
     page.plot([x, x + w], [base, base], color=AXIS, lw=2 * PX, solid_capstyle="butt")
@@ -201,31 +214,29 @@ def term_changes():
 
 
 def signs():
-    """Share of borrowers with a credit event within two quarters, by the value of each sign."""
+    """Share of borrowers with a credit event within two quarters, by the value of each of the
+    scorecard's four signs."""
     d = model_table("event_rates_by_bucket.csv").set_index(["predictor", "bucket"])["rate"]
-    heads = ((0, "Mark", "Fair value as a percent of par,\nall BDC loans combined"),
-             (488, "Fall this quarter", "Points of par, on the same\nloans as last quarter"),
-             (884, "Largest fall, past year", "Points, from a high to a\nlater low over four quarters"),
-             (1280, "PIK switch", "This quarter, or in the prior\nthree quarters"))
-    yes_no = {"no switch": "No", "switched": "Yes"}
     mark = {"98 and up": "98+", "95-98": "95–98", "90-95": "90–95", "80-90": "80–90", "below 80": "<80"}
     fall = {"rose 1+": "Rose\n1+", "within 1": "Under\n1", "fell 1-5": "Fell\n1–5", "fell 5+": "Fell\n5+"}
     largest = {"under 1": "Under\n1", "1-5": "1–5", "5-10": "5–10", "over 10": "Over\n10"}
-    panels = (("price", 0, 444, mark), ("fall_1q", 488, 352, fall), ("max_drawdown", 884, 352, largest),
-              ("pik_switch", 1280, 194, yes_no), ("pik_past_year", 1502, 194, yes_no))
+    panels = (("price", 0, 460, mark, "Mark", "Fair value as a percent of par,\nall BDC loans combined"),
+              ("fall_1q", 548, 372, fall, "Fall this quarter", "Points of par, on the same\nloans as last quarter"),
+              ("max_drawdown", 1008, 372, largest, "Largest fall, past year",
+               "Points, from a high to a\nlater low over four quarters"),
+              ("pik_past_year", 1468, 228, {"no switch": "No", "switched": "Yes"}, "PIK switch",
+               "In the prior three\nquarters"))
+    scale = 380 / d[[p[0] for p in panels]].max()                     # the highest column is 380 px
     fig, page = canvas(1696, 644)
-    for x, name, note in heads:
+    for sign, x, w, names, name, note in panels:
         text(page, x, 18, name, 30, INK, bold=True)
         text(page, x, 44, note, va="top", linespacing=1.25)
-    for sign, x, w, names in panels:
         rate = d[sign][list(names)]
         assert len(rate) == len(d[sign])                              # every bucket is drawn
-        at = columns(page, rate, 1200, x, w, 552, 14, [BLUE] * len(rate), [f"{100 * v:.1f}%" for v in rate],
+        at = columns(page, rate, scale, x, w, 552, 14, [BLUE] * len(rate), [f"{100 * v:.1f}%" for v in rate],
                      bold=(len(rate) - 1,))
-        for a, name in zip(at, names.values()):
-            text(page, a, 562, name, ha="center", va="top", linespacing=1.2)
-    for x, name in ((1377, "This quarter"), (1599, "Prior three")):
-        text(page, x, 622, name, color=INK, bold=True, ha="center")
+        for a, label in zip(at, names.values()):
+            text(page, a, 562, label, ha="center", va="top", linespacing=1.2)
     return fig
 
 
@@ -237,9 +248,10 @@ def sign_selection():
     d = model_table("sign_selection.csv", index_col="spec").loc[[f"baseline + {k}" for k in names]]
     d.index = list(names.values())
     d = d.sort_values("gain_vs_baseline", ascending=False)
+    ticks = np.arange(np.floor(d["gain_lo"].min() / 0.01), np.ceil(d["gain_hi"].max() / 0.01) + 1) / 100
 
     def at(v):
-        return 367 + 5600 * v                                         # zero at 367 px, 56 px per 0.01
+        return 340 + 340 * (v - ticks[0]) / (ticks[-1] - ticks[0])  # the ticks span 340 to 680 px
 
     fig, page = canvas(1180, 556)
     for x, name in ((0, "Sign added"), (310, "Gain in AUC, with its 95% interval"), (730, "Gain [95% interval]"),
@@ -247,8 +259,8 @@ def sign_selection():
         text(page, x, 16, name, color=MUTED)
     page.plot([at(0)] * 2, [48, 516], color=AXIS, lw=2 * PX, zorder=1)
     page.plot([at(MIN_GAIN)] * 2, [48, 516], color=ORANGE, lw=3 * PX, ls=(0, (3, 2)), zorder=2)
-    for v in (0, 0.02, 0.04, 0.06):
-        text(page, at(v), 538, f"+{v}" if v else "0", color=MUTED, ha="center")
+    for v in ticks:
+        text(page, at(v), 538, f"{v:+.2f}".replace("-", "−") if round(v, 2) else "0", color=MUTED, ha="center")
     for i, (name, r) in enumerate(d.iterrows()):
         y, kept = 94 + 94 * i, bool(r["kept"])
         assert kept == (r["gain_vs_baseline"] >= MIN_GAIN)
@@ -266,19 +278,20 @@ def odds_ratios():
     c = model_table("coefficients.csv")
     c = c[c["spec"] == "scorecard"].set_index("term")
     points = (100 * c["per"]).round()                                 # the change each odds ratio is for, in points
-    names = {"pik_switch": "PIK switch, this quarter", "pik_past_year": "PIK switch, prior 3 quarters",
-             "price": f"Mark {points['price']:.0f} points lower",
+    names = {"pik_past_year": "PIK switch, prior 3 quarters", "price": f"Mark {points['price']:.0f} points lower",
              "max_drawdown": f"Largest fall, past year:\n{points['max_drawdown']:.0f} points more",
              "fall_1q": f"Fall this quarter:\n{points['fall_1q']:.0f} points more"}
+    assert set(names) == set(c.index) - {"const"}                     # every sign of the scorecard is drawn
     odds = c.loc[list(names), ["odds_ratio", "or_ci_low", "or_ci_high"]]
     odds.loc["price"] = 1 / odds.loc["price", ["odds_ratio", "or_ci_high", "or_ci_low"]].to_numpy()     # for a lower mark
+    per = 420 / (odds["or_ci_high"].max() - 1)                        # the widest interval ends at 810 px
 
     def at(v):
-        return 390 + 107 * (v - 1)                                    # bars start at 1x, no effect
+        return 390 + per * (v - 1)                                    # bars start at 1x, no effect
 
     fig, page = canvas(1060, 440)
     for i, (term, (o, lo, hi)) in enumerate(odds.sort_values("odds_ratio", ascending=False).iterrows()):
-        y = 42 + 89 * i
+        y = 55 + 110 * i
         text(page, 0, y, names[term], 26, INK, bold=True, linespacing=1.25)
         bar(page, at(1), y - 18, at(o) - at(1), 36, BLUE, column=False)
         page.plot([at(lo), at(hi)], [y, y], color=INK, lw=4 * PX, solid_capstyle="butt", zorder=5)
@@ -331,6 +344,8 @@ def watch_list():
     c = c[(c["window"] == "test") & (c["share"] <= 0.5001)].sort_values("share")
     x, card, mark = (np.r_[0, 100 * c[k]] for k in ("share", "caught_share", "caught_base_share"))
     k = int(np.argmin(abs(x - 20)))
+    top = 100 if max(card.max(), mark.max()) > 80 else 90
+    u = top / 90                                                      # label offsets grow with the axis
     fig, _ = canvas(1040, 640)
     ax = plot_area(fig, 84, 20, 926, 524)
     ax.plot([0, 50], [0, 50], color=SLATE, lw=2.4 * PX, ls=(0, (5, 4)), zorder=3)
@@ -339,26 +354,28 @@ def watch_list():
     ax.axvline(x[k], color=AXIS, lw=1.6 * PX, zorder=1)
     for y, color, size in ((card[k], BLUE, 23), (mark[k], SLATE, 20), (x[k], SLATE, 18)):
         dots(ax, [x[k]], [y], color, size)
-    text(ax, 19.2, card[k] + 5.2, f"{card[k]:.0f}%", 34, INK, bold=True, ha="right")
-    text(ax, 20.9, mark[k] - 3.6, f"{mark[k]:.0f}%", 28)
-    text(ax, 20.9, x[k] - 3.2, f"{x[k]:.0f}%", 28)
-    text(ax, 33.5, 77.1, "Scorecard", 28, INK, bold=True, ha="right")
-    text(ax, 37.5, 64.2, "Mark alone", 28)
-    text(ax, 39.5, 34.6, "Random review", 28)
-    ax.set(xlim=(0, 50.5), ylim=(0, 90))
+    text(ax, 19.2, card[k] + 5.2 * u, f"{card[k]:.0f}%", 34, INK, bold=True, ha="right")
+    text(ax, 20.9, mark[k] - 3.6 * u, f"{mark[k]:.0f}%", 28)
+    text(ax, 20.9, x[k] - 3.2 * u, f"{x[k]:.0f}%", 28)
+    # the two models' names go above and below both lines, which can run close together
+    upper, lower = (lambda at: max(np.interp(at, x, card), np.interp(at, x, mark)),
+                    lambda at: min(np.interp(at, x, card), np.interp(at, x, mark)))
+    text(ax, 33.5, upper(31) + 4.5 * u, "Scorecard", 28, INK, bold=True, ha="right")
+    text(ax, 37.5, lower(40) - 5 * u, "Mark alone", 28)
+    text(ax, 39.5, 39.5 - 4.9 * u, "Random review", 28)
+    ax.set(xlim=(0, 50.5), ylim=(0, top))
     ax.set_xticks(range(0, 51, 10), [f"{v}%" for v in range(0, 51, 10)])
-    ax.set_yticks(range(0, 81, 20), [f"{v}%" if v else "" for v in range(0, 81, 20)])
+    ax.set_yticks(range(0, top + 1, 20), [f"{v}%" if v else "" for v in range(0, top + 1, 20)])
     ax.set_xlabel("Watch list: the riskiest share of borrowers", labelpad=10)
     return fig
 
 
 def event_profile():
-    """Median mark in the quarters before an event, and the middle half before non-accrual."""
+    """Median mark in the quarters before non-accrual (with the middle half) or no event."""
     e = model_table("event_profile.csv")
     fig, _ = canvas(800, 460)
     ax = plot_area(fig, 60, 18, 522, 350)
-    for group, color, name, shift in (("no credit event", SLATE, "No event", 2.6),
-                                      ("concession, no non-accrual", ORANGE, "Concession", -0.9),
+    for group, color, name, shift in (("no credit event", SLATE, "No event", 0),
                                       ("entered non-accrual", INK, "Non-accrual", 0)):
         g = e[e["group"] == group].sort_values("k")
         k, y, main = g["k"].to_numpy(), 100 * g["median_price"].to_numpy(), name == "Non-accrual"
@@ -379,9 +396,11 @@ def gain_by_quarter():
     """AUC gain over the mark alone each quarter, scored by a model fitted on earlier outcomes."""
     r = model_table("rolling_by_quarter.csv")
     gain, chose = r["scorecard"] - r["mark alone"], r["cal_q"] <= TRAIN_END
+    high, low = max(gain.max(), 0), min(gain.min(), 0)
+    scale = 260 / (high - low)                                        # from the highest column to the lowest: 260 px
     fig, page = canvas(812, 446)
-    at = columns(page, gain, 3600, 0, 812, 360, 20, [SOFT if c else BLUE for c in chose], [signed(v) for v in gain],
-                 bold=[i for i, c in enumerate(chose) if not c])
+    at = columns(page, gain, scale, 0, 812, 44 + high * scale, 20, [SOFT if c else BLUE for c in chose],
+                 [signed(v) for v in gain], bold=[i for i, c in enumerate(chose) if not c])
     for a, q in zip(at, r["cal_q"]):
         text(page, a, 382, q[2:], ha="center")
     legend(page, 0, 428, (("Chose the signs", dict(facecolor=SOFT, linewidth=0)),
@@ -401,18 +420,65 @@ def deciles():
     ax.vlines(x, lo, hi, color=INK, lw=2.6 * PX, zorder=5)
     diamond = dict(marker="D", ms=14 * PX, color=ORANGE, mec=SLIDE, mew=2 * PX, zorder=6)
     ax.plot(x, predicted, ls="", **diamond)
+    top = 1.08 * max(hi.max(), predicted.max())
     for a, r, p, h in zip(x[:-1], rate, predicted, hi):
-        text(ax, a, max(h, p) + 0.75, f"{r:.1f}%", 28 if a == x[-2] else 24, INK, bold=a == x[-2], ha="center", va="bottom")
-    text(ax, x[-1] - 0.36, rate[-1], f"{rate[-1]:.1f}%", 28, INK, bold=True, ha="right")
-    text(ax, x[-1] - 0.26, predicted[-1], f"{predicted[-1]:.1f}% predicted", ha="right")
-    ax.set(xlim=(0.4, 10.6), ylim=(0, 32))
+        text(ax, a, max(h, p) + top / 42, f"{r:.1f}%", 28 if a == x[-2] else 24, INK, bold=a == x[-2], ha="center",
+             va="bottom")
+    # decile 10's two labels sit left of its bar; part them if its actual and predicted rates are close
+    gap = max(0, top / 13 - abs(rate[-1] - predicted[-1])) / 2 * (1 if rate[-1] >= predicted[-1] else -1)
+    text(ax, x[-1] - 0.36, rate[-1] + gap, f"{rate[-1]:.1f}%", 28, INK, bold=True, ha="right")
+    text(ax, x[-1] - 0.36, predicted[-1] - gap, f"{predicted[-1]:.1f}% predicted", ha="right")
+    ax.set(xlim=(0.4, 10.6), ylim=(0, top))
     ax.set_xticks(x)
-    ax.set_yticks(range(0, 31, 10), [f"{v}%" for v in range(0, 31, 10)])
+    ticks = range(0, int(top) + 1, 10 if top > 25 else 5)
+    ax.set_yticks(ticks, [f"{v}%" for v in ticks])
     ax.set_xlabel(f"Score decile (10 = riskiest tenth, about {d['n'].mean():.0f} borrowers each)", labelpad=10)
     page.add_patch(Rectangle((80, 12), 24, 24, facecolor=BLUE, linewidth=0))
     text(page, 116, 24, "Actual rate (labeled), with its 95% interval")
     page.plot([660], [24], **diamond)
     text(page, 682, 24, "Predicted rate")
+    return fig
+
+
+def poster_deciles():
+    """The deciles chart at its size on the poster. Deciles 9 and 10 are labeled; 1 to 8 share one
+    label, their pooled rate."""
+    d = model_table("oos_deciles.csv")
+    d = d[d["model"] == "scorecard"].sort_values("decile")
+    x = d["decile"].to_numpy()
+    rate, predicted, lo, hi = 100 * d[["event_rate", "predicted_rate", "rate_ci_low", "rate_ci_high"]].to_numpy().T
+    rest = d[d["decile"] <= 8]
+    fig, page = canvas(463, 174, POSTER_PANEL)
+    ax = plot_area(fig, 34, 24, 425, 112)
+    ax.grid(axis="y", color=GRID, linewidth=0.8 * PX)
+    ax.spines["bottom"].set_linewidth(PX)
+    ax.bar(x, rate, width=0.56, color=BLUE, zorder=3)
+    ax.vlines(x, lo, hi, color=INK, lw=1.4 * PX, zorder=5)
+    diamond = dict(marker="D", ms=7 * PX, color=ORANGE, mec=POSTER_PANEL, mew=PX, zorder=6)
+    ax.plot(x, predicted, ls="", **diamond)
+    top = 1.08 * max(hi.max(), predicted.max())
+    px = top / 112                                                    # one px of the plot in percentage points
+    cover = dict(bbox=dict(boxstyle="square,pad=0.1", facecolor=POSTER_PANEL, linewidth=0))   # hides grid lines
+    text(ax, x[-2], max(hi[-2], predicted[-2]) + 3 * px, f"{rate[-2]:.1f}%", 14, INK, bold=True, ha="center",
+         va="bottom", **cover)
+    middle = (rate[-1] + predicted[-1]) / 2                           # decile 10's two labels, left of its bar
+    text(ax, x[-1] - 0.4, middle + 8 * px, f"{rate[-1]:.1f}%", 14, INK, bold=True, ha="right", **cover)
+    text(ax, x[-1] - 0.4, middle - 8 * px, f"{predicted[-1]:.1f}% predicted", 13, ha="right", **cover)
+    y = max(hi[:-2].max(), predicted[:-2].max()) + 4 * px             # a bracket over deciles 1 to 8
+    ax.plot([0.72, 0.72, 8.28, 8.28], [y - 3 * px, y, y, y - 3 * px], color=MUTED, lw=PX)
+    text(ax, 4.5, y + 3 * px, f"Deciles 1–8: {100 * rest['events'].sum() / rest['n'].sum():.1f}% on average", 13,
+         ha="center", va="bottom", **cover)
+    ax.set(xlim=(0.4, 10.6), ylim=(0, top))
+    ax.set_xticks(x)
+    ticks = range(0, int(top) + 1, 5)
+    ax.set_yticks(ticks, [f"{v}%" for v in ticks])
+    ax.tick_params(labelsize=13 * PX, pad=3 * PX)
+    ax.set_xlabel(f"Score decile (10 = riskiest tenth, about {d['n'].mean():.0f} borrowers each)", fontsize=13 * PX,
+                  labelpad=2 * PX)
+    page.add_patch(Rectangle((36, 4), 11, 11, facecolor=BLUE, linewidth=0))
+    text(page, 52, 10, "Actual rate, with its 95% interval", 13)
+    page.plot([292], [10], **diamond)
+    text(page, 302, 10, "Predicted rate", 13)
     return fig
 
 
@@ -488,11 +554,10 @@ def sectors():
 
 
 def correlations():
-    """Correlations between the scorecard's five signs (orange: negative, blue: positive)."""
-    names = {"price": "Mark", "fall_1q": "Fall, quarter", "max_drawdown": "Fall, past year",
-             "pik_switch": "PIK, quarter", "pik_past_year": "PIK, prior 3"}
+    """Correlations between the scorecard's four signs (orange: negative, blue: positive)."""
+    names = {"price": "Mark", "fall_1q": "Fall, quarter", "max_drawdown": "Fall, past year", "pik_past_year": "PIK, prior 3"}
     d = model_table("predictor_correlations.csv", index_col="predictor").loc[list(names), list(names)]
-    fig, page = canvas(736, 382)
+    fig, page = canvas(230 + 102 * len(names), 66 + 64 * len(names))
     for i, (a, name) in enumerate(names.items()):
         x, y = 230 + 102 * i, 66 + 64 * i
         text(page, 0, y + 30, name)
@@ -513,16 +578,18 @@ CHARTS = {"fair_value": fair_value, "index_vs_cdli": index_vs_cdli,
           "gain_by_quarter": gain_by_quarter, "deciles": deciles, "medallia": partial(case, "MEDALLIA", "medallia"),
           "first_brands": partial(case, "FIRST BRANDS GROUP", "first_brands_group"), "sectors": sectors,
           "correlations": correlations}
+POSTER_CHARTS = {"poster_deciles": poster_deciles}
 
 
 def main() -> None:
     PRESENTATION_DIR.mkdir(parents=True, exist_ok=True)
     with plt.rc_context(STYLE):
-        for name, draw in CHARTS.items():
-            fig = draw()
-            fig.savefig(PRESENTATION_DIR / f"{name}.png", dpi=200)
-            plt.close(fig)
-    print(f"Saved {len(CHARTS)} charts to {PRESENTATION_DIR}")
+        for charts, dpi in ((CHARTS, 200), (POSTER_CHARTS, 600)):
+            for name, draw in charts.items():
+                fig = draw()
+                fig.savefig(PRESENTATION_DIR / f"{name}.png", dpi=dpi)
+                plt.close(fig)
+    print(f"Saved {len(CHARTS)} charts and the poster's {len(POSTER_CHARTS)} to {PRESENTATION_DIR}")
 
 
 if __name__ == "__main__":

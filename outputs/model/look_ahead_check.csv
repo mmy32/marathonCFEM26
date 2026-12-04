@@ -21,7 +21,7 @@ cut,what,column,rows_full,rows_cut,rows_differ,max_abs_diff
 2025Q2,"signs and flags, quarters <= 2025Q2",restr_write_down,67625,67625,0,0.0
 2025Q2,"outcomes, windows closed by 2025Q2",(rows),51321,51321,0,
 2025Q2,"outcomes, windows closed by 2025Q2",y_event,51321,51321,0,0.0
-2025Q2,"outcomes, windows closed by 2025Q2",y_na,51321,51321,0,0.0
+2025Q2,"outcomes, windows closed by 2025Q2",y_na_or_concession,51321,51321,0,0.0
 2025Q2,"outcomes, windows closed by 2025Q2",y_all_terms,51321,51321,0,0.0
 2025Q2,"outcomes, windows closed by 2025Q2",event_q,51321,51321,0,0.0
 2025Q2,scorecard scores for 2025Q2,pred,5404,5404,0,0.0
@@ -47,7 +47,7 @@ cut,what,column,rows_full,rows_cut,rows_differ,max_abs_diff
 2025Q4,"signs and flags, quarters <= 2025Q4",restr_write_down,85333,85333,0,0.0
 2025Q4,"outcomes, windows closed by 2025Q4",(rows),67625,67625,0,
 2025Q4,"outcomes, windows closed by 2025Q4",y_event,67625,67625,0,0.0
-2025Q4,"outcomes, windows closed by 2025Q4",y_na,67625,67625,0,0.0
+2025Q4,"outcomes, windows closed by 2025Q4",y_na_or_concession,67625,67625,0,0.0
 2025Q4,"outcomes, windows closed by 2025Q4",y_all_terms,67625,67625,0,0.0
 2025Q4,"outcomes, windows closed by 2025Q4",event_q,67625,67625,0,0.0
 2025Q4,scorecard scores for 2025Q4,pred,5838,5838,0,0.0
