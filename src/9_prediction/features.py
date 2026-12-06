@@ -22,7 +22,7 @@ from config import DD_WINDOW, JUNIOR_LIENS, MARKDOWN, PIK_LOOKBACK
 # for event rates, in points of par (0.01 = one point), right-closed unless buckets_closed = "left".
 # The model reads the mark's move over the quarter as a fall (fall_1q = -d_price, a fall is
 # positive), like the fall over the past year; d_price, the signed change, stays in the panel for
-# the drawdown and the markdown outcomes.
+# the drawdown.
 FEATURES = {
     "price": {"unit": 0.10, "cap": (0.70, None), "risk": -1,
               "buckets": ([-np.inf, 0.80, 0.90, 0.95, 0.98, np.inf],

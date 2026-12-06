@@ -24,9 +24,7 @@ JUNIOR_LIENS = {"2L", "SUB", "UNSEC"}
 TRAIN_END = "2025Q2"        # development: signs up to 2025Q2 (windows close by 2025Q4) choose the signs
 TEST_QS = ["2025Q4"]        # test: one fit on the development quarters, scored on one quarter of
                             # signals, so it looks two quarters ahead like every other stage
-                            # (events in 2026Q1-2026Q2, the first half of 2026). Was 2025Q3-Q4 until
-                            # 2026-11-16 and 2025Q3 (with development up to 2025Q1) until 2026-11-18;
-                            # the rule keeps the same signs either way.
+                            # (events in 2026Q1-2026Q2, the first half of 2026)
 SCORE_Q = "2026Q2"          # scorecard quarter (window 2026Q3-2026Q4)
 RESERVED_Q = "2026Q3"       # reserved: nothing is fitted or chosen on it. Once filed, signals from
                             # 2026Q1 (window 2026Q2-2026Q3) are the blind test: the only test no

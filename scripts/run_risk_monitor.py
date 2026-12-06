@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Borrower warning signs (crowding, disagreement on value, PIK) and each BDC's exposure to the
-flagged borrowers (slides 11-15). Reads FINAL_DATASET.csv; writes borrower_warning_flags.csv,
-warning_tail_summary.csv, the three warning-sign charts and the bdc_exposure files to
-outputs/risk_monitor/signals/. A few minutes."""
+flagged borrowers. Reads FINAL_DATASET.csv; writes warning_tail_summary.csv, the three warning-sign
+charts with their tables and the bdc_exposure files to outputs/risk_monitor/signals/. A few minutes."""
 from __future__ import annotations
 
 import sys
@@ -27,7 +26,6 @@ def write_signal_tails(panel, rows, out):
     out.mkdir(parents=True, exist_ok=True)
     b = D.borrower_quarter_panel(panel, rows)
     flags, thr = S.warning_flags(b)
-    flags.to_csv(out / "borrower_warning_flags.csv", index=False)
     tail = S.warning_tail(flags)
     tail.assign(threshold=tail["sign"].map(thr)).to_csv(out / "warning_tail_summary.csv", index=False)
     print(f"  rules: {thr}")

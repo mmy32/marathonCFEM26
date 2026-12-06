@@ -19,7 +19,7 @@ from frames import design, model_frame
 from evaluation import _boot_counts, auc_ci, auc_gain, capture_gap, decile_table, performance, \
     pr_auc_ci, pr_auc_gain, quarter_rank, ratio_ci, rolling_predictions, score_decile, split_predictions
 from features import BUCKETS, BUCKETS_LEFT_CLOSED, PREDICTOR_CAPS
-from specs import BASELINE, NO_CAPS, ROBUSTNESS, SCORECARD, SIGN_NAMES, CANDIDATES, specs
+from specs import BASELINE, NO_CAPS, ROBUSTNESS, SCORECARD, specs
 
 
 def labelled_risk_set(m: pd.DataFrame, fit_end: int) -> pd.DataFrame:
@@ -224,7 +224,6 @@ def oos_test(m: pd.DataFrame, train_end: int, test_qs: list[int]) -> tuple[pd.Da
 # The benchmark the scorecard is compared with on the same rows (column "mark" of oos_windows): the
 # mark alone, a logit on the mark level fitted and scored exactly as the scorecard is.
 BENCHMARK = "mark alone"
-BENCHMARKS = {BENCHMARK: "mark"}
 
 
 def oos_windows(m: pd.DataFrame, roll: pd.DataFrame, train_end: int, test_preds: pd.DataFrame) -> dict:
@@ -262,13 +261,13 @@ def capture_vs_mark(windows: dict) -> pd.DataFrame:
 
 
 def benchmark_comparison(windows: dict, shares: tuple = (0.10, 0.20)) -> pd.DataFrame:
-    """The scorecard and each benchmark, in each window: ROC-AUC, PR-AUC, events caught on the
+    """The scorecard and the benchmark, in each window: ROC-AUC, PR-AUC, events caught on the
     riskiest 10% and 20% lists, and the scorecard's gain over the benchmark on each (ROC-AUC, PR-AUC,
     and the extra share of events caught on each list), with borrower-resampled 95% intervals; the
     gains' intervals are paired (both scored on the same resamples)."""
     rows = []
     for w, p in windows.items():
-        for name, col in {"scorecard": "pred", **BENCHMARKS}.items():
+        for name, col in {"scorecard": "pred", BENCHMARK: "mark"}.items():
             b = p.assign(pred=p[col])
             auc, lo, hi = auc_ci(b)
             ap, ap_lo, ap_hi = pr_auc_ci(b)

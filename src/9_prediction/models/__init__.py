@@ -1,2 +1,2 @@
-"""One file per kind of estimator. A new kind (lasso, trees, MLP) adds a file here with a
-fit_predict-style function; the splits and metrics in evaluation are estimator-agnostic."""
+"""One file per kind of model: the logistic regression (logit.py) and the equal-weighted rankings
+(ranking.py, not run). The splits and metrics in evaluation work the same for any kind."""

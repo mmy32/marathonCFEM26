@@ -1,9 +1,7 @@
 # Distressed Borrowers: Borrower-Quarter Panel and Case Studies
 
 The borrower-quarter panel behind the warning signs (`12_risk_monitor.md`), and the case
-studies. (Until 2026-11-12 this step also defined stress events from `val_ret`; they were
-replaced by the non-accrual model in `14_early_warning_model.md`, and the old version of this
-doc is in `ORIE 5220/miscellaneous/docs/`.)
+studies. The credit events and the scorecard are in `14_early_warning_model.md`.
 
 ## What this step produces
 
@@ -16,18 +14,18 @@ Code: `src/8_risk_monitor/distress_event_study.py`. Reads only `FINAL_DATASET.cs
 - `borrower_quarter_panel()` builds one row per borrower and quarter, with every BDC's loans to
   the borrower combined. `run_risk_monitor.py` also uses it for the warning signs. It is not saved
   to disk.
-- `case_study_tables()` writes `outputs/risk_monitor/distress/case_studies/`. For each borrower in
+- `case_study_tables()` builds the case studies, which the script writes to
+  `outputs/risk_monitor/distress/case_studies/`. For each borrower in
   `data/reference/case_studies.csv` (WebPT, BVI Medical, Medallia, LogRhythm, Premier Imaging,
   Athletico Management, First Brands Group) it writes `<name>_quarterly.csv` (signal path by
   quarter), `<name>_lenders.csv` (each BDC's family, type, par, its mark, the loan's weight in
-  its book, PIK rate and non-accrual) and `<name>_marks.png`, plus all cases combined. Add a row
-  to the reference file to add a case.
+  its book, PIK rate and non-accrual) and `<name>_marks.png`; `case_studies.csv` copies the list,
+  with why and when each case was added. Add a row to the reference file to add a case.
 - A lender's mark uses only the rows the model would price (`tranches.price_rule`; `fv_px` and
-  `par_px` in the lender files). Until 2026-11-30 it used every row, so undrawn commitments, which
-  have par but no cost, lowered some marks. In 2026Q2 that made WebPT at Goldman Sachs 80, not 87,
-  and at Monroe 80, not 89, and BVI Medical at OHA 77, not 84. The Medallia, Athletico and Premier
-  Imaging charts did not change. The chart titles say "same loan" except for First Brands, whose
-  lenders hold different mixes of first and second liens (`charts.CASE_MIXED`).
+  `par_px` in the lender files), so undrawn commitments, which have par but no cost, do not lower
+  it (counting them would put WebPT at Goldman Sachs and Monroe at 80 in 2026Q2, not 87 and 89).
+  The chart titles say "same loan" except for First Brands, whose lenders hold different mixes of
+  first and second liens (`charts.CASE_MIXED`).
 - `medallia_marks_poster.png` is the Medallia chart at the size it is placed on the poster (4.0 x
   1.62 inches, every label at 7.5 pt in Arial, `charts.POSTER_FONT`), with the legend beside the
   plot and no title; insert it at 100%. `charts.POSTER_CASES` lists the cases drawn this way.
@@ -53,10 +51,9 @@ Monroe mark it 87 and 89 and keep it accruing, a gap of 20 points. Dispersion ha
 31% of its coupon. It has four lender families and seven BDCs. The price slid from 0.98 to 0.84.
 
 The largest lender, Ares, holds a different loan: $79m of subordinated debt (13.25%, all PIK),
-marked 81. It has held this loan since 2024Q2 and filed it under the name `WEBPT AND WPT
-INTERMEDIATE HOLDCO` until 2026Q2. In the `WEBPT` rows it therefore looks like a new $79m position
-in 2026Q2, and that quarter's 67% PIK share and 0.84 price mix the two loans (docs/14, "Duplicate
-names"). The chart leaves Ares out (`charts.CASE_SKIP`).
+marked 81, held since 2024Q2 under another name (`WEBPT AND WPT INTERMEDIATE HOLDCO`) until
+2026Q2. The 2026Q2 `WEBPT` rows therefore mix the two loans (67% PIK share, price 0.84; docs/14,
+"Duplicate names"). The chart leaves Ares out (`charts.CASE_SKIP`).
 
 **BVI Medical** (healthcare). Lenders crowded in quickly: one lender family in 2024Q3, four
 (seven BDCs) by 2026Q2, and BDC exposure up from $23m to $464m. It is 7% of CCS IX Portfolio
@@ -67,11 +64,26 @@ component. It is not yet on non-accrual; its price fell from 0.97 to 0.86 in two
 **Medallia** (software; the benchmark case). It had seven lender families, was up to 6% of a
 lender's book, and showed rising dispersion and growing acquired PIK for four quarters before
 its 2026Q1 markdown. Lenders then declined to extend PIK relief, it moved to non-accrual, and
-on 17 June 2026 Medallia announced a recapitalization that hands ownership from Thoma Bravo to a
-lender group led by Blackstone, Apollo and FS KKR, expected to close by the end of 2026. Before
+on 17 June 2026 Medallia announced a recapitalization handing ownership from Thoma Bravo to a
+lender group led by Blackstone, Apollo and FS KKR, completed on 3 August 2026. Before
 non-accrual the marks of the five families on the chart were up to 10 points apart (2025Q1 and
 2025Q3); in 2025Q4 they were within 2 points (78 to 79), and at non-accrual they split again. The
 scorecard's rank for it each quarter is in docs/14 (`case_study_ranks.csv`).
+
+**Athletico Management** (a sudden markdown on an already weak loan). Its mark dropped from 75 to
+52 in 2026Q1, among the largest 1% of falls that quarter, and the loan went on non-accrual in
+2026Q2, marked at 46; in June 2026 the company agreed to a recapitalization. Lenders had marked it
+at 69 to 78 through 2025, with no PIK switch. Because the mark was already low, the scorecard put
+it among the riskiest 1-3% of borrowers from 2024Q3 to 2025Q4, and 10th of 6,082 in 2026Q1.
+
+**First Brands Group** (auto parts; last year's case, a sudden collapse). It filed for Chapter 11
+in September 2025. The average mark slipped from 99 in 2024Q3 to 94-95 over the next three
+quarters, with lenders at 91 to 99, and there was no PIK and no non-accrual. In 2025Q2, 16 BDCs
+from 15 manager families held $251m of its positions at fair value; Great Elm's $23m, filed under
+another name, is not in the marks or the ranks. After the filing the average mark fell to 35 in
+2025Q3, 5 in 2025Q4 and 2 by 2026Q2. The scorecard ranked it 737th of 5,404 in 2025Q2 (the
+riskiest 14%) and the mark alone 564th (10.4%): hundreds of borrowers looked riskier, and no PIK
+switch set it apart.
 
 Also on watch: **LogRhythm** (6 families; dispersion jumped in 2025Q4; PIK appeared in 2026Q2;
 price 0.87) and **Premier Imaging** (price 0.78).

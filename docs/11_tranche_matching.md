@@ -2,8 +2,8 @@
 
 ## Overview
 
-The risk signals in the Risk Dimensions doc are defined per loan (tranche), not per borrower,
-and count each manager family as one holder. Two shared modules in `src/1_data_processing/`
+The warning signs (`12_risk_monitor.md`) and the scorecard's signs (`14_early_warning_model.md`)
+are defined per loan (tranche), not per borrower, and count each manager family as one holder. Two shared modules in `src/1_data_processing/`
 supply that:
 
 | Module | Gives |
@@ -29,9 +29,9 @@ Funds run by one manager share a valuation process, so they count as one holder.
 `BDC_filings_2001_present.csv`, plus `CIK_FAMILIES` for BDCs whose filing names hide the
 manager (OCSL, BBDC, TCPC). A BDC matching no rule is its own family.
 
-**Affiliates merged 2026-10-24.** Pairwise portfolio overlap (`12_risk_monitor.md`, C5) showed
-family pairs sharing 30-100% of their books, and reading the adviser named in every unmapped
-BDC's own 10-K/10-Q found more. Six merges, each confirmed from the BDC's filing (adviser and
+**Affiliates merged.** A check of pairwise portfolio overlap (since archived) showed family pairs
+sharing 30-100% of their books, and reading the adviser named in every unmapped BDC's own
+10-K/10-Q found more. Six merges, each confirmed from the BDC's filing (adviser and
 valuation designee):
 
 | BDC | Adviser in its filing | Family |
@@ -103,9 +103,9 @@ syndicate into three.
 
    Within a rule the closest pair links first; a missing term counts as half a tolerance away,
    and par size breaks ties, so a small new rescue loan starts its own chain instead of taking
-   over the term loan's. 282,749 tranche-quarters form 53,681 chains (with HTML maturities,
-   2026-10-24; before, 273,769 and 51,231, because loans sharing a spread were merged).
-   Across BDCs, 99.2% of tranches now match at tier 1 (was 3% for BDCs without tagged maturity).
+   over the term loan's. 282,749 tranche-quarters form 53,681 chains. Across BDCs, 99.2% of
+   tranches match at tier 1; for BDCs that do not tag maturities, the dates filled from the HTML
+   schedules (`6_final_dataset.md`) make that possible.
 4. **Across BDCs** (`match_tranches_across_bdcs`): the same quarter's tranches of one borrower
    are clustered, per known lien group:
 
@@ -142,8 +142,8 @@ from 2026Q1 with P3 = True, and the two are never merged across BDCs.
   link. PIK toggles are about 9% of rule-2 and rule-4 links against about 1% of rule-1 and
   rule-3 links, which fits amendments but should be checked with a rule 1-3 subsample.
 - **Cost write-downs are not priced** (`price_ok` needs cost >= 80% of par), so a loan whose
-  cost was written down drops out of dispersion. A cost write-down is a T2 outcome in the Risk
-  Dimensions doc and should be measured from the raw rows, not from tranche prices.
+  cost was written down drops out of dispersion. Write-downs are counted from the raw schedule
+  rows instead, as a term change (`14_early_warning_model.md`, section 2).
 - **Currency.** About 0.4% of debt rows have FV / par above 1.2, some from par left in local
   currency (e.g. Crescent's AUD loan to Vermont AUS). Family prices above 1.2 are dropped
   (`MAX_PRICE`); the cause sits in the cleaning step.

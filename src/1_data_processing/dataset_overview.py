@@ -1,4 +1,4 @@
-"""The cleaned dataset in a few numbers and its sector mix (slide 7). Reads FINAL_DATASET.csv; writes
+"""The cleaned dataset in a few numbers and its sector mix. Reads FINAL_DATASET.csv; writes
 dataset_overview.csv, dataset_overview_sectors.csv and dataset_overview.png to outputs/eda_plots/."""
 import sys
 from pathlib import Path

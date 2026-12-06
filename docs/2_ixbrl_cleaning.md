@@ -1,6 +1,9 @@
 # IXBRL Cleaning Pipeline
 
-This repository contains a **rule-based data cleaning pipeline** for IXBRL investment data, focused on **interest rates, spreads, currency normalization, and base-rate estimation**.
+Step 6 of the pipeline (README): rule-based cleaning of the parsed iXBRL positions
+(`data/parsed/ixbrl_clean.csv`) into `data/cleaned/ixbrl_cleaned_out.csv`, the panel that step 7
+enriches (`6_final_dataset.md`). It covers interest rates and spreads, currencies, dollar-value
+scale errors and base-rate estimates.
 
 The logic is split into two parts:
 - `ixbrl_utils.py`: reusable cleaning utilities
@@ -47,7 +50,8 @@ a modified copy. All of them are vectorised (no row-wise `apply`).
 - `fix_component_scale` — row-level check on PIC / PIK: a component more than 10pp above the row's
   coupon that fits under it once divided by 100 was tagged in percent (a raw 0.50 meaning 0.50%)
   and is divided by 100 (13 PIK values, `|row_div100`); PIC = PIK = 0.5 is read as a 50/50 split of
-  IR (1 row, `|split_50_50`). Without it these rows feed negative cash coupons to the index.
+  IR (1 row, `|split_50_50`). Switched off, it lets 7 PIK values through as 50% and feeds 6
+  negative cash coupons to the index.
 - `rescale_to_range` — shared power-of-ten rescaling used for both rates and dollar values
 
 **Currency handling**
@@ -80,20 +84,21 @@ a modified copy. All of them are vectorised (no row-wise `apply`).
 - Three thresholds are shared by every check on fair value, cost and principal: two amounts *agree*
   when their ratio is within 0.5-2x (`AGREE_RANGE`), a ratio is *exactly* 1,000x or a currency rate
   when it is within 5% (`EXACT_BAND`; 10% for an FX rate, which drifts), and two amounts are *out of
-  line* when they are more than 3x apart (`OUT_OF_LINE`). Several rules used their own bands
-  (0.8-1.25x, 0.9-1.1, 20x, 12%, 30%); moving them onto these shared values left
-  `ixbrl_cleaned_out.csv` byte-for-byte identical.
-- `normalize_value_scale` — detects and corrects fair value / cost fields whose scale is
-  inconsistent with the position's own principal amount, rescaling by 1,000 or 1,000,000
+  line* when they are more than 3x apart (`OUT_OF_LINE`).
+- `normalize_value_scale` — some filings tag fair value or cost in a different unit scale from the
+  principal of the same investment (thousands against units), so the value comes out ~1000x too
+  large. The function compares FV / principal and cost / principal with a plausible range and
+  rescales by 1,000 or 1,000,000, anchored on the position's own principal (as the rate
+  normalization is anchored on a known-good field). Rows without a usable principal (equity
+  reported by share count) are left unchanged. Uncorrected, a handful of ~1000x positions could
+  swing a quarter's index return on their own through their overstated weight
+  (`4_index_construction.md`).
 - `cap_equity_unit_principal` — an equity position (identifier names preferred, equity, units,
   warrants, common, shares or membership) whose principal exceeds 100x cost is reporting a unit
   count, not a face amount: principal is set to cost (`|equity_units_capped`). 24 rows on the
-  current data (17 more that sit at exactly 1000x cost are now divided by 1,000 upstream, with the
+  current data (17 more that sit at exactly 1000x cost are divided by 1,000 upstream, with the
   same result). Two preferred stakes (Veronica Holdings / Vapotherm at 457x cost,
-  VardimanBlack Holdings at 2,449x) otherwise added ~0.9pp of cash and ~0.5pp of PIK income to the
-  2024Q4 Healthcare sub-index and 0.19pp to the 2024Q4 market index. When the cap was introduced,
-  correlation with CDLI was 94.49% against 95.38% without it: the fictitious income had happened to
-  move 2024Q4 toward CDLI.
+  VardimanBlack Holdings at 2,449x) would otherwise add 0.19pp of income to the 2024Q4 index.
 - The same function handles the error the other way round: a share or unit count far *below* the
   dollar amounts (PG&E: 230,000 shares against $10.7M of cost; preferred units; ABS certificates).
   When cost and fair value agree with each other (0.5-2x) and cost exceeds 3x principal
@@ -146,8 +151,8 @@ a modified copy. All of them are vectorised (no row-wise `apply`).
 **When a whole filing tags the principal in the wrong unit — `fix_filing_principal_scale`.** Five
 filings tag *every* principal in thousands while fair value and cost are in dollars (CIK 1784700
 2023Q1 / Q3 / Q4, 1948368 2026Q1, 2012139 2026Q2). Row by row that looks like fair value and cost
-1000x too large, and the row-level check used to divide them: 1784700's 2023Q4 fair value went from
-$683M to $0.7M, about $3.5B across the five filings. Position-history matching (next paragraph)
+1000x too large, and the row-level check alone would divide them: 1784700's 2023Q4 fair value would
+go from $683M to $0.7M, about $3.5B across the five filings. Position-history matching (next paragraph)
 cannot catch it, because these filers' identifiers embed text that changes every quarter ("Debt
 Investments - 168.5%"). The decision is therefore made per filing: when at least 50% of its rows
 have value / principal at ~1,000 (`FILING_SCALE_SHARE`) and the filing's fair-value total is within
@@ -164,7 +169,7 @@ principal by that scale brings FV / principal to within 3x of 1, the principal i
 instead (`InvestmentOwnedBalancePrincipalAmount_normalized_scale_flag = mul1000`) and fair value /
 cost are left as reported. The second condition stops a 10x mismatch (e.g. a principal converted
 from a foreign-currency unit) from being "fixed" with a 1000x multiplier. On the current data this
-applies to 39 rows (it was 111 before the filing-level check above took the whole-filing cases).
+applies to 39 rows.
 Rows with no other quarter to compare against are rescaled on fair value / cost as usual.
 
 **When the principal is too large.** The fair-value check allows any FV / principal between 0 and 3,
@@ -179,8 +184,7 @@ left alone: First Brands' fair value fell to 0.03x cost by 2026Q2 while its prin
 $20k cost on $39.6M face) or an unfunded commitment can make a large ratio real. On the current
 data it fixes 35 rows at 9 filers (Treasury bills, money-market funds, preferred equity reported in
 units, and term loans with principal tagged 1000x). Two of them (Linxup and Digicert, CIK 1653384)
-alone added about +0.25pp of income to the 2026Q1 index return. When these principal checks were
-introduced the 2026Q1 return fell from 1.24% to 0.86%.
+would alone add about 0.25pp of income to the 2026Q1 index return.
 
 Under $1M of cost the ratio alone proves nothing, so the same division is applied only when three
 more things hold: principal / cost is 1,000 within 5% (`PRINCIPAL_SMALL_COST_BAND`), fair value is
@@ -189,7 +193,8 @@ more than 5x the filer's median principal that quarter (`PRINCIPAL_SMALL_COST_SI
 equity at 990x cost is an ordinary-sized principal for its filer (1.1x the median) and is left alone;
 a Northern Institutional money-market fund at $514M principal on $514k of cost (168x the median), a
 Coreweave delayed-draw loan and two Rapid Displays loans are divided. 21 rows: those 4 ($1.6B of
-principal) plus 17 equity rows that `cap_equity_unit_principal` used to set to cost.
+principal) plus 17 equity rows at exactly 1000x cost, which `cap_equity_unit_principal` would
+otherwise set to cost, with the same result.
 
 **When the fair value or cost is too small.** A small or negative fair value is normally a real
 mark, so the ratio check never touches it. The exception is a fair value of exactly cost / 1,000 on
@@ -202,20 +207,7 @@ $0.13M). The band separates cleanly: the mistags sit at 0.955-1.037, while genui
 value and cost swapped multiplies a cost of exactly fair value / 1,000
 (`InvestmentOwnedAtCost_normalized_scale_flag = mul1000`): 4 small rows at CIK 1784700.
 
-Some filings tag `InvestmentOwnedAtFairValue` / `InvestmentOwnedAtCost` in a different unit
-scale than `InvestmentOwnedBalancePrincipalAmount` for the same investment (e.g. thousands vs.
-units), producing a fair value that is ~1000x too large. Since a single loan is never realistically
-worth billions of dollars, `normalize_value_scale` compares `FV / PrincipalAmount` and
-`Cost / PrincipalAmount` against a plausible range and rescales using the position's own
-principal amount as the anchor — the same "compare against a known-good field" principle
-already used for spread/rate normalization, just applied to dollar amounts. Rows without a usable
-principal amount (e.g. equity positions reported via share counts) are left unchanged rather than
-guessed at. Uncorrected, this error was large enough to visibly distort quarterly index returns
-(see `4_index_construction.md`): a handful of ~1000x-inflated positions could single-handedly swing an entire
-quarter's aggregate return, since they entered the market-value-weighted average with a wildly
-overstated weight.
-
-**Two bands.** The check uses two named ranges:
+**Two bands.** `normalize_value_scale` uses two named ranges:
 
 - `VALUE_RATIO_RANGE = (0.0, 3.0)` — the *pass-through* band. A ratio in here is plausible as
   reported and the row is left alone. The floor is 0 because deeply marked-down positions
@@ -225,14 +217,14 @@ overstated weight.
 
 ### The rescale floor and `unresolved` rows
 
-The target band used to have a floor of 0. Dividing by 1,000 then landed *any* out-of-band ratio
-back inside it, so a "fix" was always found: a cost 5x principal, which is not a units-tagging
-error, was silently rescaled to 0.005x, shrinking a real position by 1000x (298 rows, $454M of
-cost). The floor is now 1/3, so only genuine ~1000x / ~1e6x mistags are rescaled (105 + 6
+The target band has a floor of 1/3. With a floor of 0, dividing by 1,000 would land *any*
+out-of-band ratio back inside it, so a "fix" would always be found: a cost 5x principal, which is
+not a units-tagging error, would be rescaled to 0.005x, shrinking a real position by 1000x (298
+rows, $454M of cost). With the floor, only genuine ~1000x / ~1e6x mistags are rescaled (105 + 6
 fair-value rows, 121 cost rows). Anything else out of band is flagged `unresolved` and **left as
-reported**. That was 408 rows; 146 of them were unit counts tagged as principal and are now repaired
-by `cap_equity_unit_principal` (`|units_as_principal`), leaving 217 fair-value and 70 cost flags on
-262 rows, $236M of fair value.
+reported**, except 146 unit counts tagged as principal, which `cap_equity_unit_principal` repairs
+(`|units_as_principal`). That leaves 217 fair-value and 70 cost flags on 262 rows, $236M of fair
+value.
 
 What the remaining `unresolved` rows are (12 further rows fit none of these):
 
@@ -243,8 +235,7 @@ What the remaining `unresolved` rows are (12 further rows fit none of these):
 | Fair value > 3x principal, other | 92 | $97M | Preferred equity and warrants with a face amount unrelated to value. |
 
 The cleaning goal is a consistent dataset, so these rows are kept at face value rather than shrunk
-to make the index fit. Moving the floor took the correlation with CDLI from 0.9449 to 0.9430 with
-tracking error unchanged at 0.44%.
+to make the index fit.
 
 **A gap the ratio check structurally cannot close — `rescale_filer_quarter_outliers`.**
 `normalize_value_scale` catches a fair value or cost that is wrong *relative to its own row's
@@ -280,16 +271,6 @@ holdings with different terms whose values happen to be close, so they are kept.
 Of the 407,653 rows with a positive principal and a positive cost, 98.09% (98.99% by principal) have
 principal within 1/3-3x of cost and fair value no more than 3x cost. A small or negative fair value
 counts as consistent: it is a mark, not an error. The median principal / cost is 1.009.
-
-| Change | Rows | Index effect |
-|---|---|---|
-| Rescale floor 0 -> 1/3, filing-level principal fix | 959 + 408 | +6.8bp in 2025Q4, under 0.2bp elsewhere |
-| ISK / mis-tagged yen principals | 20 | -2 to -5bp per quarter 2023Q2-2024Q2 (phantom income removed) |
-| Fair value 1000x too small | 16 | +2.3bp 2024Q1, -1.5bp 2024Q2 |
-| KRW mapping, small-cost principal, cost 1000x too small | 33 | under 0.3bp |
-| Unit count as principal, four manual corrections | 150 | under 0.03bp |
-
-Correlation with CDLI over the whole sequence went 0.9449 -> 0.9408; tracking error stayed at 0.44%.
 
 Known inconsistencies that are **not** fixed, because no rule separates them from real positions:
 
@@ -388,10 +369,6 @@ Counts below are from a full run on `ixbrl_clean.csv` (502,299 output rows).
 | `rate_from_base_plus_spread` | IR missing, spread present | IR = base + spread with floors (`rate_source = estimated`) | 87,556 | 87,347 loans with no rate (23% of FV); correlation with CDLI 0.954 → 0.932 |
 | `pic_from_rate_minus_pik` | IR and PIK present, PIC missing | PIC = IR − PIK | 43,913 | +24,299 I1 failures (8.6% of FV) |
 | `pic_from_rate_minus_pik_reconcile` | all three present, I1 off | PIC = IR − PIK | 1,541 | +1,541 I1 failures |
-
-`fix_component_scale` (in `normalize_interest_columns`) stays for the same reason: without it, 7
-PIK values tagged in percent (0.50 meaning 0.50%) pass through as 50% and feed 6 negative cash
-coupons to the index.
 
 **Other helpers**
 - `classify_rate_type` — adds `RateType` and `is_fixed` from
@@ -567,10 +544,6 @@ A full run on the current dataset takes about 3–4 minutes.
 - Floating-point tolerance: `1e-6`; "differs by the base rate" tolerance: 50bp
 
 ---
-
-## Goal
-
-The goal of this pipeline is to produce **clean, consistent, and auditable interest rate data** suitable for downstream financial analysis and research of private credit markets.
 
 ## Base-rate sources (`augment_rates.py`)
 

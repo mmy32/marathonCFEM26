@@ -92,19 +92,10 @@ python scripts/check_look_ahead.py     # look-ahead check (section 6), about 8 m
 - **No look-ahead in the data pipeline** (`scripts/check_look_ahead.py`, section 6): the panel
   rebuilt from data cut after 2025Q2 or 2025Q4 (the end of development and the test quarter)
   gives the same signs, sample, outcomes and scores as the full build.
-- **The 2025Q4 test is not untouched.** The rule for keeping signs and the caps were fixed on
-  2026-11-13 after an earlier version of the test, on non-accrual alone, had been seen. The
-  outcome was widened to non-accrual or a concession on 2026-11-16, after that test result (0.81)
-  had been seen. The split moved on 2026-11-18, from development up to 2025Q1 and a 2025Q3 test to
-  development up to 2025Q2 and a 2025Q4 test, after 2025Q4 had been seen in the rolling check. The
-  past-year PIK switch was added as a candidate on 2026-11-23, after the test had been seen, and
-  the PIK clean-up and a check of recency weighting followed the same day. Counting impaired exits
-  as events was tested on 2026-12-02 and gave no real gain. On 2026-12-03 the outcome went back to
-  non-accrual alone, when that outcome's test result was already known from a robustness row (0.85
-  with the five signs then kept). The rule and the caps were applied unchanged, on the development
-  quarters only, to the same five candidates. The data stay at 2023Q1-2026Q2 for now, so this is
-  the final test. A blind test needs 2026Q3: a rerun with it loaded scores the borrowers of 2026Q1
-  on their events in 2026Q2-Q3, and nothing in the model should change after that run.
+- **The 2025Q4 test is not untouched:** the sign rule, the caps, the split, the outcome and one
+  candidate sign were chosen after a version of it had been seen (weakness 3 lists each choice).
+  The data stay at 2023Q1-2026Q2 for now, so this is the final test; a blind test needs 2026Q3
+  (section 5).
 
 ---
 
@@ -304,6 +295,11 @@ non-accrual alone.
   is the mark and its recent change; in the full model the fall this quarter is significant
   (p < 0.001).
 
+**Each sign alone** (`event_rates_by_bucket.csv`, `event_rate_by_predictor.png`): the event rate
+within two quarters by bucket of each sign, the four kept and the three dropped, with
+borrower-resampled 95% intervals. `predictor_summary.csv` gives each candidate's spread (missing
+share, mean, 10th, 50th and 90th percentiles) on the labelled rows, overall and by outcome.
+
 **Interactions were tested and left out** (rerun on 2026-12-03 for this outcome). Each of the six
 pairwise interactions of the four signs was added to the scorecard and judged by the same rule on
 the same quarters. Every one lowers ROC-AUC: the best by 0.0005 (the past-year PIK switch times
@@ -406,19 +402,17 @@ this small; the seven quarters together can.
 | 1-8 | 0.4% | 0.7% | 0.59 [0.33, 0.85] |
 | All | 1.7% [1.4, 2.1] | 1.9% | **0.89 [0.71, 1.05]** |
 
-Deciles 1-8 one by one (516 or 517 borrowers each), events and realized rate, from decile 8 down
-to 1: 3 (0.6%), 3 (0.6%), 1 (0.2%), 1 (0.2%), 1 (0.2%), 4 (0.8%), 2 (0.4%), 3 (0.6%). Each is
-predicted at 0.6% to 0.9%.
-
 Realized ÷ predicted is 1 when the model predicts the right number of events; its interval, like
-the others, resamples borrowers with the predictions held fixed (`oos_deciles.csv`).
+the others, resamples borrowers with the predictions held fixed. `oos_deciles.csv` gives every
+decile, for the scorecard and the mark alone.
 
 - **The scorecard is a systematic ranking, and the mark does most of the work.** On the test it
   beats the mark alone by 0.007 [-0.005, 0.020], and the mark and its change scores 0.003
   [-0.008, 0.014] above it. Its gain is clear in PR-AUC (+0.050 [0.015, 0.110]: the events it
   ranks high sit nearer the top), on the five development quarters (+0.021 [0.006, 0.039]) and
   over all seven quarters (+0.018 [0.005, 0.032]).
-- **Watch lists against the mark alone** (`oos_capture.csv`, `oos_list_disagreement.csv`): on the
+- **Watch lists against the mark alone** (`oos_capture.csv`, `oos_list_disagreement.csv`; charts
+  `oos_capture_gap.png` and `oos_list_disagreement.png`): on the
   riskiest 20% the scorecard catches 69 events against 67 on the test and 282 against 273 on the
   development quarters. The two 20% lists share 827 of their 1,032 names in the test. Where they
   differ, the scorecard's own picks have more events, but in one quarter too few to tell: 3
@@ -440,9 +434,7 @@ the others, resamples borrowers with the predictions held fixed (`oos_deciles.cs
   intervals, is in `oos_capture.csv`. In the test quarter the riskiest 5% catch 54% [42, 64]
   against 53% [41, 63] (+1.1 points [-3.9, 5.9]), the riskiest 10% 70% [60, 78] against 68% [57,
   78] (+2.3 [-4.1, 8.7]) and the riskiest 20% 79% [70, 87] against 77% [67, 85] (+2.3 [-2.3,
-  7.1]). `oos_score_deciles.png` sets the two side by side by score decile, and
-  `oos_capture_curve.png` (the poster's chart, drawn at its size on the poster, in Arial) draws
-  the test quarter's lists up to 50% against random review.
+  7.1]). `oos_score_deciles.png` sets the two side by side by score decile.
 
 **Every borrower of the test quarter, labelled or not** (`oos_ranks_by_outcome.csv`). The test
 scores the 5,162 labelled borrowers, 88% of the 5,838 accruing in 2025Q4. Ranking all of them:
@@ -459,8 +451,11 @@ scores the 5,162 labelled borrowers, 88% of the 5,838 accruing in 2025Q4. Rankin
 - **Unresolved exits rank between repaid and impaired,** as a mix of the two would.
 - **Impaired exits are found because their marks are low** (weakness 5).
 
-**Other outcomes, labelled as such** (`robustness_summary.csv`, the same signs refitted on each):
-first-ever non-accrual 0.844 on 79 events; non-accrual entered by a lender that reported the
+**Robustness** (`robustness_summary.csv`; each variant's coefficients in
+`robustness_coefficients.csv`). Other signs: test ROC-AUC 0.838 to 0.852 across variants (0.838
+without the past-year PIK switch or with the market-adjusted mark, 0.852 with borrower size
+added), and 0.87 on the 30 events among borrowers with 2+ lender families. Other outcomes,
+labelled as such, with the same signs refitted on each: first-ever non-accrual 0.844 on 79 events; non-accrual entered by a lender that reported the
 borrower accruing at t 0.844 on 86; non-accrual or a lender's concession (the outcome from
 2026-11-16 to 2026-12-03) 0.748 on 283 events, or 0.753 with the five signs the rule kept for it;
 non-accrual or any of the five term changes 0.580 on 808 events.
@@ -499,43 +494,42 @@ the quarters that chose the signs.
 
 ## Duplicate names (`borrower_aliases.csv`, `duplicate_check.csv`)
 
-Added on 2026-11-30. Lenders name one company in different ways: a brand (Fortra), a former name
-(HelpSystems), an acquisition vehicle (HS Purchaser), or the brand and the legal name together, as
-Apollo's BDCs often do (Box Partners BP Purchaser). The label review kept names apart unless the
-text proved they were one company. So of the 14,649 borrower names with funded debt, **3,080 (21%)
-are extra names** for 2,021 companies. Because the model treats each name as a borrower:
+Lenders name one company in different ways: a brand (Fortra), a former name (HelpSystems), an
+acquisition vehicle (HS Purchaser), or the brand and the legal name together, as Apollo's BDCs
+often do (Box Partners BP Purchaser). The label review kept names apart unless the text proved
+they were one company, so of the 14,649 borrower names with funded debt, **3,080 (21%) are extra
+names** for 2,021 companies. Because the model treats each name as a borrower, the list before the
+merge repeats companies (738 of its 6,267 names, and 80 of the 626 in its riskiest tenth;
+HelpSystems is 35th, 36th, 42nd and 92nd under four names, and 47th merged) and ranks 22 names of
+companies that another lender already has on non-accrual under another name, including three of
+the first eight: Signature Brands (4th), RQM+ (6th) and SEKO (8th). Elsewhere, with the names
+merged:
 
-- **The list before the merge repeats companies.** 738 of its 6,267 names (12%) repeat a company
-  already on it, and so do 80 of the 626 in the riskiest tenth (13%). HelpSystems is 35th, 36th,
-  42nd and 92nd under four names, and 47th merged.
-- **It ranks companies already on non-accrual.** 22 names belong to a company that another lender,
-  under another name, already has on non-accrual, including three of the first eight: Signature
-  Brands (4th), RQM+ (6th) and SEKO (8th).
-- **Outcomes are affected, a little.** 2 of the 87 test events repeat another name of the same
-  company, and 10 companies in the test have an event under one name but not under another.
-  1,500 of the 5,395 exits (28%) are companies still held under another name; exits have no label,
-  so none was used as a 0. The split barely changes: 74.8% repaid, 4.2% impaired and 21.0%
-  unresolved with the names merged, against 75.3%, 3.9% and 20.8%.
-- **Crowding is too low:** borrowers with two or more lender families carry 58% and 69% of debt in
-  2023Q1 and 2026Q2 with the names merged, against 49% and 61%. The rise is about the same. With
-  six or more families, it is 14% and 25%, against 9% and 19%, so that share no longer doubles.
+- **Outcomes change a little.** 2 of the 87 test events repeat another name of the same company,
+  and 10 companies in the test have an event under one name but not under another. 1,500 of the
+  5,395 exits (28%) are companies still held under another name; exits have no label, so none was
+  used as a 0. The exit split barely moves: 74.8% repaid, 4.2% impaired and 21.0% unresolved,
+  against 75.3%, 3.9% and 20.8%.
+- **Crowding is too low:** borrowers with two or more lender families carry 58% and 69% of debt
+  in 2023Q1 and 2026Q2 with the names merged, against 49% and 61%; the rise is about the same.
+  With six or more families it is 14% and 25%, against 9% and 19%, so that share no longer
+  doubles.
 - **BDC exposure is too low, and one of its trends is wrong** (docs/12). In 2026Q2, 31% of BDCs
   have over 20% of their portfolio in flagged borrowers with the names merged, the highest in the
-  sample, against 23% here. The share with over 5% in one flagged borrower is 12% in 2024Q1
-  and 11% in 2026Q2, so it has not grown (9% and 11% here).
+  sample, against 23%. The share with over 5% in one flagged borrower is 12% in 2024Q1 and 11% in
+  2026Q2, so it has not grown (9% and 11% unmerged).
 - **The index, disagreement and PIK barely change.** The index's correlation with the CDLI is
-  94.4% instead of 94.6%, and its tracking error 0.42% instead of 0.41%. From 2025Q4 to
-  2026Q2, the 90th-percentile gap by debt rises from 4.0 to 6.8 cents (3.5 to 6.3 here). From
-  2023Q1 to 2026Q2, borrowers paying over half in kind rise from 3.2% to 4.7% (3.1% to 4.5%
-  here).
+  94.4% instead of 94.6%, and its tracking error 0.42% instead of 0.41%. From 2025Q4 to 2026Q2 the
+  90th-percentile gap by debt rises from 4.0 to 6.8 cents (3.5 to 6.3 unmerged); from 2023Q1 to
+  2026Q2 borrowers paying over half in kind rise from 3.2% to 4.7% (3.1% to 4.5%).
 - **Two case studies had wrong lender facts.** First Brands left out Great Elm ($23M, filed as
   "First Brands, Inc."): in 2025Q2, 16 BDCs from 15 families held $251M, not 15, 14 and $228M. For
-  WebPT, a change of name made Ares's subordinated loan look like a new $79M position (docs/13). The
-  ranks in `case_study_ranks.csv` use each borrower's own name.
+  WebPT, a change of name made Ares's subordinated loan look like a new $79M position (docs/13).
+  The ranks in `case_study_ranks.csv` use each borrower's own name.
 
-**How names were matched.** `src/9_prediction/borrower_aliases.csv` has one row per extra name, with
-its company and how it was matched. Names alone never merge two borrowers: the loans must match too,
-apart from the last row.
+**How names were matched.** `src/9_prediction/borrower_aliases.csv` has one row per extra name,
+with its company and its strongest match. Names alone never merge two borrowers: the loans must
+match too, apart from the last row.
 
 | `match` | Rule | Extra names |
 |---|---|---|
@@ -545,17 +539,16 @@ apart from the last row.
 | different name, same loan | Found without names, from two or more shared maturities, a shared low mark, or the same interest rate in several quarters, then reviewed one by one | 91 |
 | checked by hand | Confirmed from the filing text, a lender's own rename or public sources (TMK Hawk Parent is TriMark) | 8 |
 
-Each extra name shows its strongest match. Every pair with weaker evidence was read by hand, as was
-every group with several names on the 2026Q2 list at the time. A random sample of 80 of the other
-pairs, read later, had no errors. Deliberately not merged: CLOs and securitizations, vehicles that
-differ only by a number (unless they clearly share one loan), CoreWeave's separate borrowing
-vehicles, owners and lenders used as labels (KKR, Blackstone), and look-alikes (Comprehensive
-EyeCare Partners and EyeCare Partners). **It is a lower bound:** a company that lenders name
-differently and whose loans could not be matched stays split. One possible example is Candle Media
-(199th), whose loan terms match those of Aventine Holdings, which is on non-accrual. Public sources
-did not confirm it, so the two stay apart.
+Every pair with weaker evidence was read by hand, as was every group with several names on the
+2026Q2 list at the time; a random sample of 80 of the other pairs had no errors. Not merged: CLOs
+and securitizations, vehicles that differ only by a number (unless they clearly share one loan),
+CoreWeave's separate borrowing vehicles, owners and lenders used as labels (KKR, Blackstone), and
+look-alikes (Comprehensive EyeCare Partners and EyeCare Partners). **It is a lower bound:** a
+company that lenders name differently and whose loans could not be matched stays split. Candle
+Media (199th) may be one: its loan terms match those of Aventine Holdings, which is on
+non-accrual, but public sources did not confirm it, so the two stay apart.
 
-**How much it matters** (`duplicate_check.csv`, from `run_company_list.py --check`):
+**How much it matters to the model** (`duplicate_check.csv`, from `run_company_list.py --check`):
 
 | | Names (published) | Names merged |
 |---|---|---|
@@ -571,69 +564,71 @@ did not confirm it, so the two stay apart.
 | Odds ratio: past-year PIK switch | 3.12 | 2.98 |
 | Odds ratios: mark 10 points higher, 5-point fall this quarter, 5-point fall over the year | 0.36, 1.32, 1.29 | 0.36, 1.29, 1.28 |
 
-**The model is nearly the same; the choice of signs is not.** `run_model.py`, its saved fit and its
-results are unchanged. The current list uses the same four signs, caps and logistic regression,
-refitted on the merged data. No coefficient moves by more than half of its standard error (the
-largest, the fall this quarter, by 0.50), and all stay inside their published 95% intervals.
-Scoring the merged companies with the published coefficients keeps 9 of the top ten and 99% of the
-riskiest tenth, so the list changed because of the merge, not the refit.
-
-The results hold in direction. The test gain over the mark comes out smaller (+0.001) and the
-seven-quarter gain about the same (+0.019); no interval crosses zero in either direction. But the
-sign rule, run on the merged data, keeps a different set: the past-year PIK switch passes either
-way, while the three signs near the half-point line (the fall over the past year, the PIK switch
-this quarter and the valuation gap) swap places (section 3). PIK history is the one robust
-addition to the mark.
-
-The criteria were written down before any of this was run, but the list of names grew afterwards as
-the checks found more. They said to fix the data if repeats were 5% or more of the riskiest tenth,
-or of the test events, or if a headline result moved by 0.005 ROC-AUC or crossed a significance
-line. Repeats are 13% of the riskiest tenth and 2% of the test events, and the test gain moves by
-0.006, so the list is fixed.
+**The model is nearly the same; the choice of signs is not.** Refitted on the merged data, no
+coefficient moves by more than half of its standard error (the largest, the fall this quarter, by
+0.50), and all stay inside their published 95% intervals. Scoring the merged companies with the
+published coefficients keeps 9 of the top ten and 99% of the riskiest tenth, so the list changed
+because of the merge, not the refit. The results hold in direction, but the sign rule keeps a
+different set on the merged data: the past-year PIK switch passes either way, while the three
+signs near the half-point line swap places (section 3). The criteria were written down before any
+of this was run, though the list of names grew afterwards as the checks found more: fix the data if
+repeats were 5% or more of the riskiest tenth or of the test events, or if a headline result moved
+by 0.005 ROC-AUC or crossed a significance line. Repeats are 13% of the riskiest tenth and 2% of
+the test events, and the test gain moves by 0.006, so the list is fixed.
 
 **What uses the merged names, and what does not:**
 
-- **The delivered list does.** By 2026Q2 everything used to match the names was public.
+- **The delivered list does,** with the same four signs, caps and logistic regression refitted on
+  the merged data. By 2026Q2 everything used to match the names was public.
 - **The published test and the saved blind-test scores do not.** The names were matched using
   filings from every quarter, including the test window, so the merged test shows how sensitive the
-  results are; it does not replace the test. Nor should numbers seen after the test replace the
-  published ones.
+  results are; it does not replace the test. `run_model.py`, its saved fit and its results use the
+  names as filed.
 - **The blind test should run on the saved scores first.** It stops if a refit no longer reproduces
   them, and merging would change the fit. Afterwards, merge the names in the dataset and rerun
   everything, including the index, the warning signs and the case studies.
 
 ## Weaknesses and limitations
 
-Reviewed on 2026-11-17 ahead of presenting, and again on 2026-12-03 for the non-accrual outcome.
-The first five are the questions to expect; each says how to present it and what would settle it.
+The first five matter most; each says how to read the result and what would settle it.
 
 1. **The gain over the mark is small, and not clear in the test.** On the test 0.845 against
    0.838 for the mark alone, +0.007 [-0.005, 0.020]; +0.001 with duplicate names merged. On the
    development quarters it is +0.021 [0.006, 0.039] and over all seven quarters +0.018 [0.005,
-   0.032]. Lenders mark a borrower down for about a year before non-accrual, so the mark does most
-   of the work. *Present it as* a systematic ranking in which the mark does most of the work and
-   PIK history adds a little: clearly in PR-AUC (+0.050 [0.015, 0.110]) and over seven quarters,
-   not in one quarter's ROC-AUC. *Settled by* more quarters: the blind test and the list's own
-   check add two.
+   0.032]. Lenders mark a borrower down for about a year before non-accrual, so the scorecard is a
+   systematic ranking in which the mark does most of the work and PIK history adds a little:
+   clearly in PR-AUC (+0.050 [0.015, 0.110]) and over seven quarters, not in one quarter's
+   ROC-AUC. *Settled by* more quarters: the blind test and the list's own check add two.
 2. **The choice of signs is fragile.** Only the past-year PIK switch clearly adds. The fall over
    the past year passed the half-point rule by little (+0.0068, with an interval reaching
    -0.0004), and the PIK switch this quarter (+0.0044) and the valuation gap (+0.0037) fell just
    short; with duplicate names merged these three swap places (section 3). The test barely depends
-   on it: ROC-AUC 0.845 to 0.852 with any one of the three added or dropped. *Present* PIK history
-   as the one robust addition.
-3. **No blind test in the data used.** The 2025Q4 test was seen in the rolling check before the
-   split was chosen, before the past-year PIK switch was added, before the PIK clean-up, and before
-   the outcome went back to non-accrual alone on 2026-12-03; an earlier test had been seen before
-   the sign rule and the caps were set (see "How the sponsor's definitions are applied"). With the
-   data held at 2023Q1-2026Q2 there is no other. *Present it* as an out-of-sample test by time, not
-   a blind one. *Settled by* the 2026Q3 test (section 5).
+   on it: ROC-AUC 0.845 to 0.852 with any one of the three added or dropped. PIK history is the one
+   robust addition.
+3. **No blind test in the data used.** Each of these choices was made after a version of the
+   2025Q4 test had been seen:
+   - 2026-11-13: the rule for keeping signs and the caps, after a test on non-accrual alone;
+   - 2026-11-16: the outcome widened to non-accrual or a concession, after that test gave 0.81;
+   - 2026-11-18: the split moved from development up to 2025Q1 and a 2025Q3 test to development
+     up to 2025Q2 and a 2025Q4 test, after 2025Q4 had been seen in the rolling check;
+   - 2026-11-23: the past-year PIK switch added as a candidate, then the PIK clean-up and a check
+     of recency weighting;
+   - 2026-12-02: impaired exits counted as events, tested and not kept (no real gain);
+   - 2026-12-03: the outcome back to non-accrual alone, when its test result was already known
+     from a robustness row (0.85 with the five signs then kept). The rule and the caps were
+     applied unchanged, on the development quarters only, to the same five candidates.
+
+   With the data held at 2023Q1-2026Q2 there is no other test, so this is an out-of-sample test by
+   time, not a blind one. *Settled by* the 2026Q3 test (section 5): a rerun with 2026Q3 loaded
+   scores the borrowers of 2026Q1 on their events in 2026Q2-Q3, and nothing in the model should
+   change after that run.
 4. **Probabilities run high below the top.** In the test quarter the total is 11% high (0.89
    [0.71, 1.05]). The riskiest tenth (1.02) and the ninth decile (1.04) are on target, but the
-   bottom eight had 0.59 of the predicted events (section 4). *Present* deciles and ranks, not
+   bottom eight had 0.59 of the predicted events (section 4). Use deciles and ranks, not
    probabilities.
 5. **Impaired exits are not evidence.** All 21 impaired exits of the test quarter fall in the
    riskiest tenth, but an exit is impaired because its last mark was low, and a low mark is the
-   main sign. *Do not use them as validation.*
+   main sign, so they do not validate the scorecard.
 
 Further limitations:
 
@@ -668,13 +663,6 @@ non-accrual outcome; all 52 comparisons are identical:
 | 2025Q2 | 67,625 rows, all identical | 51,321 rows, all identical | 5,404 scores, identical |
 | 2025Q4 | 85,333 rows, all identical | 67,625 rows, all identical | 5,838 scores, identical |
 
-At the cuts of the earlier split (2025Q1 and 2025Q3, before the past-year PIK switch) one
-difference showed at 2025Q3: a debt-for-equity flag and the quarter of one event. The chain linker
-bridges a loan's gap of up to two missed filings, so whether a loan ended, and was replaced by
-equity, is settled only two quarters later; in data cut at 2025Q3, FS Whitewater's loan seemed to
-end in 2025Q2 and be swapped in 2025Q3, while in the full data the swap falls a quarter later. It
-touched exits and the equity swaps only, never a sign or a fitted label.
-
 **Checked by reading the code:**
 
 - Every sign looks back only (same-loan changes from t - 1 to t, the drawdown over t - 4 to t, a
@@ -692,6 +680,9 @@ touched exits and the equity swaps only, never a sign or a fitted label.
   over all quarters before FINAL_DATASET, and the BDC-to-manager-family map is today's. These
   decide which rows are one borrower; they do not move a mark or a flag. The merged names of the
   delivered list also use every quarter ("Duplicate names").
+- **Exits and debt-for-equity swaps settle late.** The chain linker bridges a gap of up to two
+  missed filings, so whether a loan ended, or was replaced by equity, is known only two quarters
+  later. Neither is a sign or a label.
 - **Choices made after seeing the test** (weakness 3).
 
 ---
@@ -702,13 +693,13 @@ Code in `src/9_prediction/`, one job per file: `config.py` (constants), `feature
 `FEATURES` registry of units, caps and buckets), `targets.py` (the outcomes: credit event, exits,
 restructurings), `credit_events.py` (term changes and loan exits), `panel.py` (joins them, sample
 rules, event and exit counts), `specs.py` (which signs go in which model), `frames.py` (the rows a
-model sees), `models/` (one file per kind of estimator: `logit.py`, and `ranking.py`, equal-weight
-scores that `run_model.py` no longer uses; lasso, trees and a neural net go here), `evaluation.py`
-(time splits and metrics), `analysis.py` (tables) and `plots.py`. Outputs in `outputs/model/`.
+model sees), `models/` (one file per kind of model: `logit.py`, and `ranking.py`, equal-weighted
+rankings that `run_model.py` does not run), `evaluation.py` (time splits and metrics),
+`analysis.py` (tables) and `plots.py`. Outputs in `outputs/model/`.
 
 - **Unit:** a borrower in a quarter, every BDC's loans pooled. Kept if it is not a CLO vehicle,
   has a mark on at least half its par, holds $1m+ of debt, and its loans were priced the quarter
-  before.
+  before (`sample_waterfall.csv` counts what each rule removes).
 - **Outcome** (`y_event`): for a borrower accruing at t, 1 if at t + 1 or t + 2 any BDC flags its
   debt non-accrual; 0 if it is held and known accruing in both quarters; no label if it leaves
   every BDC's books before the window closes without an event, its status is unknown, or the
@@ -756,18 +747,3 @@ scores that `run_model.py` no longer uses; lasso, trees and a neural net go here
 - **Intervals:** borrower-resampled bootstrap for every performance measure and rate (AUC,
   recall, event rates), since a borrower appears in several quarters and one event can fall in
   two overlapping windows; borrower-clustered standard errors for coefficients.
-
-Further checks are written by the same run:
-
-- **Each sign alone:** `event_rates_by_bucket.csv` and `event_rate_by_predictor.png` (the four
-  signs and the three dropped), `pik_switch_hypotheses.csv`, `coefficients.csv`, `odds_ratios.png`.
-- **Against the mark alone, by window and by timing of the event:** `oos_benchmarks.csv`,
-  `oos_capture.csv` and `oos_list_disagreement.csv` (development, test, after development and all
-  seven quarters), `oos_auc_by_event.csv` (section 4).
-- **The case studies' ranks at the time:** `case_study_ranks.csv` (section 5).
-- **Alternative signs** (`robustness_summary.csv`): test ROC-AUC 0.838 to 0.852 across variants
-  of the signs (0.838 without the past-year PIK switch or with the market-adjusted mark, 0.852 with
-  borrower size added), and 0.87
-  on the 30 events among borrowers with 2+ lender families.
-- **Other outcomes, labelled as such in the same file** (section 4): the outcome used from
-  2026-11-16 to 2026-12-03, non-accrual or a lender's concession, scores 0.748 with these signs.

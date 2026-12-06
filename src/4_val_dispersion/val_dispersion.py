@@ -34,7 +34,7 @@ def family_tranche_prices(tr: pd.DataFrame, max_price: float = MAX_PRICE, min_fa
 
 def tranche_dispersion(tr: pd.DataFrame, min_families: int = 2, max_tier: float = 3,
                        max_price: float = MAX_PRICE) -> pd.DataFrame:
-    """Valuation dispersion per cross-BDC tranche and quarter (Risk Dimensions V1, V2, V4).
+    """Valuation dispersion per cross-BDC tranche and quarter (V1, V2 and V4 below).
 
     Prices come from family_tranche_prices (FV / par, one family = one holder). Keeps
     tranches with at least min_families families whose worst member tier is <= max_tier.

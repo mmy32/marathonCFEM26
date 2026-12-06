@@ -1,4 +1,4 @@
-"""Data coverage (slide 6): filings by type, parsing success by quarter, and how much principal survives
+"""Data coverage: filings by type, parsing success by quarter, and how much principal survives
 each step (collect, read, clean). Reads cache/all_metadata.csv, wide_all.csv, ixbrl_clean.csv and
 FINAL_DATASET.csv; writes filings_by_type.png, parsing_coverage.png and par_retention.csv."""
 import sys

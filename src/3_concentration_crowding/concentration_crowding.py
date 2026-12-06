@@ -15,7 +15,7 @@ def compute_borrower_crowding_metrics(
     lag_quarters: int = 4,
 ) -> pl.DataFrame:
     """
-    Borrower-level crowding metrics (Risk Dimensions doc, C1-C4), one row per
+    Borrower-level crowding metrics C1-C4, one row per
     (quarter, borrower), on funded debt (PAR > 0 and FV > 0):
 
       - C1 `n_families`: manager families holding the borrower (n_ciks: BDCs).

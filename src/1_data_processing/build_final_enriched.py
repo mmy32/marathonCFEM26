@@ -1,6 +1,7 @@
 """Step 7: the cleaned panel plus borrower names (teammates' lookup, normalized by
 normalize_borrower_name), instrument_seniority and sector (rules copied from get_seniority_debttype.py,
-with its cached LLM answers; the LLM is never called) -> data/enriched/
+the original labeling script, archived in ORIE 5220/miscellaneous/ on 2026-12-06, with its cached LLM
+answers; the LLM is never called) -> data/enriched/
 data_private_credit_FINAL_enriched_final.csv, checked against the panel before it is renamed into place."""
 import sys
 from pathlib import Path
@@ -65,7 +66,7 @@ def normalize_borrower_name(name: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Copied verbatim from get_seniority_debttype.py
+# Copied verbatim from get_seniority_debttype.py (archived in ORIE 5220/miscellaneous/src/1_data_processing/)
 # ---------------------------------------------------------------------------
 def classify_seniority_v2(text: str) -> str:
     if text is None:

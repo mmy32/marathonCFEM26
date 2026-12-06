@@ -2,7 +2,7 @@
 
 `src/2_index_construction/index_construction.py` builds a quarterly return index of the loans
 BDCs hold and compares it with the Cliffwater Direct Lending Index (CDLI), and its senior-loan
-version with CDLI-S (midterm slide 8).
+version with CDLI-S.
 
 ```
 python src/2_index_construction/index_construction.py
