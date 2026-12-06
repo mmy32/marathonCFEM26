@@ -1,4 +1,4 @@
-"""Flow-based BDC loan index (slide 8): positions matched across quarters on borrower + seniority, returns
+"""Flow-based BDC loan index: positions matched across quarters on borrower + seniority, returns
 net of draws and paydowns, market-value weighted, compared with the CDLI and CDLI-S (correlation,
 tracking error). Run as a script: index_vs_cdli_panels.png and index_vs_cdli_stats.csv in
 outputs/index_construction_plots/. See docs/4_index_construction.md."""

@@ -21,7 +21,7 @@ ENRICHED_DIR    = DATA_DIR / "enriched"
 FINAL_DIR       = DATA_DIR / "final_dataset"
 MODEL_DATA_DIR  = DATA_DIR / "model"          # borrower-quarter model panel (scripts/run_model.py)
 
-# Outputs behind the midterm deck
+# Outputs (committed): the charts and tables behind the report, the decks and the poster
 FIGURES_DIR = ROOT / "outputs"
 INDEX_PLOTS_DIR       = FIGURES_DIR / "index_construction_plots"
 EDA_PLOTS_DIR         = FIGURES_DIR / "eda_plots"

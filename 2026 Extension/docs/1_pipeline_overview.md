@@ -106,7 +106,7 @@ Construct the BDC universe from SEC EDGAR master index files.
 - Normalizes CIK to 10-digit zero-padded strings
 - Deduplicates on `(CIK, Form, Date, Link)`
 - Returns columns: `Company`, `CIK`, `Form`, `Date`, `Link`
-- Throttles each `master.idx` request (`sleep_between=0.25s` default) with `retry=2` retries. SEC intermittently drops/resets requests fired back-to-back with no delay — an unthrottled ~100-request burst (one per year/quarter) silently lost roughly a third of quarters with no error surfaced (failed requests are swallowed and just skipped). Do not remove the throttling to "speed this up."
+- Throttles each `master.idx` request (`sleep_between=0.25s` default, `retry=2`; see Pitfalls)
 
 #### `build_bdc_intervals_from_filings(...)`
 - Sorts by `(CIK, Date)`
@@ -142,9 +142,9 @@ cache/
 - `overwrite=False` skips existing local files
 - `test_mode=True` disables metadata writes but **still downloads files**
 - Returns `(metadata_df, DownloadResult)`
-- `fetch_all_submissions(...)` throttles each `data.sec.gov` request (`sleep_between=0.25s`, `retry=2`) for the same reason as the `master.idx` scan above — same failure mode, same fix.
-- `load_existing_metadata(...)` and `save_failures(...)` tolerate an existing-but-empty `all_metadata.csv` / `download_failures.csv` (e.g. left behind by a crashed run) instead of raising `pandas.errors.EmptyDataError`. A 0-byte metadata file previously made every CIK in a `full` run fail immediately on the `only_new` lookup, before any download was attempted.
-- A full download run of ~425 CIKs / ~8,600 filings uses tens of GB locally — check free disk space first; a disk-full mid-write can silently truncate `all_metadata.csv`, which is exactly the empty-file case above.
+- `fetch_all_submissions(...)` throttles each `data.sec.gov` request the same way (`sleep_between=0.25s`, `retry=2`)
+- `load_existing_metadata(...)` and `save_failures(...)` read an existing but empty `all_metadata.csv` /
+  `download_failures.csv` (left by a crashed run) as empty instead of raising `EmptyDataError`
 
 #### `download_failures_only(...)`
 - Retries rows recorded in `download_failures.csv`
@@ -186,9 +186,11 @@ data/ixbrl/
 
 #### `append_wide_frames_bounded(...)`
 - Appends parsed filings to `data/ixbrl/combined/wide_all.csv` in `run_ixbrl_parser.py`'s periodic flush loop. Duplicates within a batch are dropped on `(cik, accession, context_id)`, compared as strings.
-- The full combined table is wide *and* long: hundreds of BDC filers each contribute their own XBRL extension-taxonomy columns (no common schema until `preprocessor.py`'s prefix-merge step), observed at ~745k rows x 1,746 cols, ~1.5GB on disk. Reloading the *entire* existing file on every call (the earlier approach) — on a machine with only a few GB of RAM, that reliably OOM'd, first on the final combine of a ~2,300-filing run, then again on a periodic flush after the accumulated table reached ~340k rows.
+- The combined table is wide and long (~745k rows x 1,746 columns, ~1.5 GB: each filer adds its own
+  extension-taxonomy columns until `preprocessor.py` merges prefixes), so it is never loaded whole (see Pitfalls).
 - Never loads the full accumulated file: if a new batch's columns are already a subset of the on-disk header, rows are appended directly (only the small new batch touches memory); if the batch introduces new columns, the existing file is rewritten in bounded-size chunks (`chunksize`, read back as `str`) to add them, then the batch is appended.
-- Does **not** re-check duplicates against the full existing file (that would require the same full-file load this function exists to avoid) — only within-batch duplicates are removed. Correctness relies on the caller's `resume_parsed_only` guaranteeing the filings behind a batch aren't already in `out_csv`. See `load_parsed_keys_from_wide` below — this guarantee silently broke once before and caused ~53k duplicate rows, which had to be cleaned up with a one-off chunked dedup pass.
+- Does **not** re-check duplicates against the existing file, only within the batch: correctness relies on
+  `resume_parsed_only` (through `load_parsed_keys_from_wide`, below) keeping already-parsed filings out of a batch.
 
 ### Configuration
 `IXBRLConfig` controls throttling and optional per-file outputs:
@@ -231,10 +233,15 @@ Optional diagnostics:
   - Adds `*_normalized` and `*_scale_flag`
   - Attempts divide-by-100 or divide-by-10000 to fit valid ranges
   - Forces PIC/PIK/Floor normalized values non-negative (flags `|sign_error`)
-- `TERM_COLS` includes `InvestmentInterestRateFloor` — it was missing before, which meant `select_analysis_columns` dropped the raw column before the normalization logic above (which already handled it) ever got a chance to run, silently discarding all loan floor-rate data and misclassifying Floor-only contexts as `empty` instead of `terms_only`. The downstream cleaning stage (`ixbrl_utils.py`, `run_ixbrl_pipeline.py`) normalizes this column too, so it needs to be present.
+- `TERM_COLS` includes `InvestmentInterestRateFloor` (see Pitfalls); the cleaning stage normalizes it too.
 
 ### Main APIs
-- `run_preprocess(...)`: reads input in row chunks (default C engine — `engine="pyarrow"` doesn't support `chunksize`), runs transforms per chunk, appends each cleaned chunk directly to the output CSV. Previously read the whole input via `pd.read_csv(..., engine="pyarrow")` in one shot, which OOM'd trying to load the full ~1.5GB/1,746-column combined table. Every transform in the pipeline (calendar-quarter tagging, prefix-merge, column selection, the quarter/share/context-type filters, rate normalization) is row-local, so chunking is exact, not an approximation — verified by comparing chunked vs. single-chunk output on a sample (identical). The one aggregate step (non-null diagnostics) is summed incrementally across chunks instead of computed on the whole frame. The returned DataFrame is read back from the written output only if it's under `reload_max_bytes` (default 500MB) — for a large output, reloading it would recreate the same OOM risk, so an empty DataFrame is returned instead with a logged warning; read the CSV directly (in chunks, if needed) in that case.
+- `run_preprocess(...)`: reads the input in row chunks (C engine; `engine="pyarrow"` does not support
+  `chunksize`), runs the transforms on each chunk and appends it to the output CSV. Every transform is
+  row-local, so chunking is exact (chunked and single-chunk output are identical on a sample); the non-null
+  diagnostics are summed across chunks. The output is read back and returned only if it is under
+  `reload_max_bytes` (default 500 MB); otherwise an empty DataFrame is returned with a warning, and the CSV
+  should be read directly.
 
 ---
 
@@ -273,11 +280,11 @@ Modes:
 - `full`: `append_if_exists=True`, `resume_parsed_only=True` (skip already-parsed `(cik, accession)`)
 - `retry_failed`: parses only rows listed in `data/ixbrl/combined/ixbrl_parse_failures.csv`
 
-`full` mode flushes parsed filings to disk every `flush_every` (default 100) instead of holding everything in memory for the whole run, via `append_wide_frames_bounded` (see `ixbrl_parser.py` above) — necessary at this data's actual scale, not just an optimization.
+`full` mode flushes parsed filings to disk every `flush_every` (default 100) through
+`append_wide_frames_bounded`, instead of holding the whole run in memory.
 
-`load_parsed_keys_from_wide(...)` (drives `resume_parsed_only`) reads `wide_all.csv` in chunks rather than one `pd.read_csv(usecols=[...])` call. `usecols` does not avoid the cost of tokenizing every column on every row — the C engine parses full rows before dropping unwanted columns — so on the wide combined table this OOM'd even though only 2 columns were being kept. Because the failure was originally caught and silently treated as "nothing parsed yet," resume_parsed_only skipped nothing and a run re-parsed and duplicated ~800 already-parsed filings (~53k duplicate rows, cleaned up with a one-off chunked dedup pass) before this was caught. The function now re-raises instead of silently falling back to an empty set, since a silent fallback here directly causes duplicate work/data rather than being a safe default.
-
-The `Progress N/M` log line now uses `stats.processed` instead of the `iterrows()` loop variable `i`. After `resume_parsed_only` filters `df_meta` via a merge, the DataFrame's index keeps its original (pre-filter) labels rather than a clean `0..N-1` range, so `i` was a stale index label, not a position counter — visible as nonsensical output like `Progress 2300/1739` (numerator exceeding the stated total) in an otherwise-correct run.
+`load_parsed_keys_from_wide(...)` (drives `resume_parsed_only`) reads `wide_all.csv` in chunks and
+re-raises on failure (see Pitfalls).
 
 Outputs:
 - `data/ixbrl/combined/wide_all.csv`
@@ -318,3 +325,25 @@ df = run_pipeline("data/parsed/ixbrl_clean.csv", "data/reference/FX.csv", "data/
 
 Outputs (when run as a script):
 - `data/cleaned/ixbrl_cleaned_out.csv`
+
+---
+
+# 5. Pitfalls
+
+Rules learned from failed runs; keep them when changing the code.
+
+- **Keep the SEC throttle** (`sleep_between=0.25s`, `retry=2`) on the `master.idx` scan and the
+  `data.sec.gov` requests. Back-to-back requests are dropped without an error: an unthrottled scan
+  lost about a third of the quarters.
+- **Check free disk space before a full download** (~425 CIKs, ~8,600 filings, tens of GB). A
+  disk-full write can truncate `all_metadata.csv` to 0 bytes; without the empty-file handling,
+  every CIK of the next `full` run would then fail on the `only_new` lookup.
+- **Never load all of `wide_all.csv`.** On a machine with a few GB of RAM it runs out of memory, so
+  `append_wide_frames_bounded`, `load_parsed_keys_from_wide` and `run_preprocess` work in chunks.
+  `usecols` does not help: the C engine tokenizes every column before dropping the unwanted ones.
+- **`load_parsed_keys_from_wide` must fail loudly.** A silent fallback to "nothing parsed yet" once
+  made `resume_parsed_only` re-parse ~800 filings into ~53k duplicate rows, because
+  `append_wide_frames_bounded` checks duplicates only within a batch.
+- **`TERM_COLS` must include `InvestmentInterestRateFloor`.** Without it `select_analysis_columns`
+  drops the raw floor before normalization, losing every floor rate and classifying Floor-only
+  contexts as `empty` instead of `terms_only`.

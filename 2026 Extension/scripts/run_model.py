@@ -164,7 +164,6 @@ def main(cached: bool = False):
     cap = A.capture_vs_mark(win)                         # watchlists: scorecard against the mark alone
     cap.to_csv(out / "oos_capture.csv", index=False)
     C.capture_gap(cap, out / "oos_capture_gap.png")
-    C.capture_curve(cap, out / "oos_capture_curve.png")  # at the size of the poster's results chart
     print(cap[cap["share"].isin([0.05, 0.10, 0.20, 0.30])].round(4).to_string(index=False))
     bm = A.benchmark_comparison(win)
     bm.to_csv(out / "oos_benchmarks.csv", index=False)

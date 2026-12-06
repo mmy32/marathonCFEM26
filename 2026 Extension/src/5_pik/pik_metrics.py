@@ -1,5 +1,7 @@
 """PIK transitions per loan (classify_loan_pik_transitions): PIK share of the coupon, switches to PIK
-(the P2 toggle), PIK acquired after origination. Used by the risk monitor's PIK sign (slide 14)."""
+(the P2 toggle, is_distress_amendment: the risk monitor's PIK sign), the same switch without two
+filing artifacts (pik_switch_clean: the early-warning model's PIK switch, as a sign and as a
+concession) and PIK acquired after origination."""
 
 import polars as pl
 

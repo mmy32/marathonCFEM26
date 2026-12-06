@@ -1,6 +1,6 @@
 """Shared chart style (light theme, recessive grid) and the case-study chart: each lender family's mark on
-one borrower by quarter (slides 9, 10, 13); Medallia is drawn with a par-weighted average, and also at
-its size on the poster (case_marks_poster)."""
+one borrower by quarter; Medallia is drawn with a par-weighted average, and also at its size on the
+poster (case_marks_poster)."""
 from __future__ import annotations
 
 import matplotlib
@@ -28,8 +28,8 @@ def _style(ax, title, ylabel):
 
 CASE_COLORS = [BLUE, "#1baf7a", "#eda100", "#6250d6", "#e87ba4", "#008300"]
 CASE_NAMES = {"WEBPT": "WebPT", "BVI MEDICAL": "BVI Medical", "LOGRHYTHM": "LogRhythm"}
-# Borrowers drawn with a par-weighted average across the lender families shown (midterm slide 10):
-# the families become faded lines and the average is the bold orange line.
+# Borrowers drawn with a par-weighted average across the lender families shown: the families
+# become faded lines and the average is the bold orange line.
 CASE_AVERAGE = {"MEDALLIA"}
 # Families left out of a case chart because they hold a different loan. Ares holds a subordinated
 # loan to WebPT. It filed it under another name before 2026Q2, so it would look like a new lender.

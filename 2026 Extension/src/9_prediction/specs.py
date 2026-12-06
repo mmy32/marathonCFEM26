@@ -12,14 +12,10 @@ BASELINE = ["price", "fall_1q"]
 # elsewhere and comes with its indicator.
 CANDIDATES = {"pik_switch": ["pik_switch"], "dispersion": ["dispersion", "has_dispersion"],
               "crowding": ["crowding"], "max_drawdown": ["max_drawdown"], "pik_past_year": ["pik_past_year"]}
-# The baseline and the signs the frozen rule kept on the development quarters (2026-12-03, outcome:
-# non-accrual within two quarters): the fall over the past year (+0.007) and the PIK switch in the
-# past year (+0.014); the PIK switch this quarter (+0.004), the valuation gap (+0.004) and crowding
-# were dropped. The past-year PIK switch was added as a candidate on 2026-11-23, after the test had
-# been seen (a check of why decile 9 ran above its prediction). From 2026-11-16 to 2026-12-03 the
-# outcome also counted a lender's concession, and on it the rule kept the PIK switch this quarter
-# too (CONCESSION_SIGNS, a robustness row). run_model.py stops if sign_selection.csv ever keeps a
-# different set.
+# The baseline and the signs the frozen rule keeps on the development quarters: the fall over the
+# past year and the PIK switch in the past year (each sign's gain is in sign_selection.csv). The
+# past-year PIK switch became a candidate on 2026-11-23, after the test had been seen.
+# run_model.py stops if sign_selection.csv ever keeps a different set.
 SCORECARD = BASELINE + CANDIDATES["max_drawdown"] + CANDIDATES["pik_past_year"]
 SIGN_NAMES = {"pik_switch": "PIK switch", "dispersion": "valuation gap", "crowding": "crowding",
               "max_drawdown": "fall over the past year", "pik_past_year": "PIK switch in the past year"}
@@ -51,8 +47,6 @@ def _robustness() -> list[tuple]:
         if k in SCORECARD:
             v.append((f"without the {SIGN_NAMES[k]}{why}", OUTCOME, [c for c in SCORECARD if c not in CANDIDATES[k]],
                       False))
-    if "pik_switch" in SCORECARD:
-        v.append(("PIK: change in PIK share of coupon (pp)", OUTCOME, _swap(SCORECARD, "pik_switch", ["d_pik_pp"]), False))
     v += [("market-adjusted mark and change", OUTCOME,
            _swap(_swap(SCORECARD, "price", ["price_rel"]), "fall_1q", ["fall_1q_adj"]), False),
           ("+ seniority mix (junior share of par)", OUTCOME, SCORECARD + ["junior_share"], False),
@@ -60,8 +54,6 @@ def _robustness() -> list[tuple]:
     for k in ["pik_switch", "dispersion"]:          # the signs the rule dropped narrowly (+0.004 each)
         if k not in SCORECARD:
             v.append((f"+ {SIGN_NAMES[k]} (dropped by the sign rule)", OUTCOME, SCORECARD + CANDIDATES[k], False))
-    if "dispersion" in SCORECARD:
-        v.append(("valuation gap as the std of family marks", OUTCOME, _swap(SCORECARD, "dispersion", ["dispersion_std"]), False))
     v += [("borrowers with 2+ lender families only", OUTCOME, [c for c in SCORECARD if c != "has_dispersion"], True),
           ("outcome: first-ever non-accrual", "y_na_first", SCORECARD, False),
           ("outcome: non-accrual entries by a lender that reported the borrower accruing at t", "y_na_same_lender",

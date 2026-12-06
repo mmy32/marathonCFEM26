@@ -2,7 +2,7 @@
 
 Borrowers default; a BDC is hurt when a borrower it holds defaults, in proportion to how much of
 its portfolio that borrower is. So the warning signs are measured on the **borrower**, and BDC
-risk is measured second, as **exposure** to the flagged borrowers (midterm slides 11-15).
+risk is measured second, as **exposure** to the flagged borrowers.
 
 ```
 python scripts/run_risk_monitor.py      # about 3 minutes
@@ -15,7 +15,7 @@ borrowers, see `13_distress_event_study.md`; `signal_tails.py` flags and charts)
 
 | File | Contents |
 |---|---|
-| `borrower_warning_flags.csv`, `warning_tail_summary.csv` | Each sign per borrower-quarter (0/1, plus the rank behind the ranked signs) and the share of borrowers flagged per quarter |
+| `warning_tail_summary.csv` | The share of borrowers flagged by each sign, per quarter (the flags themselves are recomputed on each run, not saved) |
 | `warning_crowding.png`, `crowding_distribution.csv` | Share of borrowers and of BDC-held debt by number of lender families, each quarter |
 | `warning_disagreement.png`, `disagreement_percentiles.csv` | Median, 90th and 95th percentile of the gap between lenders' marks, by borrowers and by dollars |
 | `warning_pik.png` | Borrowers paying more than half their interest in kind; borrowers switching to PIK each quarter |
@@ -40,10 +40,9 @@ about 10%: it says who is in the tail, not whether the tail grows.
 | 6+ | 1.0% | 2.7% | 8.7% | 18.8% |
 
 The far tail moved most: borrowers with six or more lender families hold 19% of BDC-held par,
-up from 9%. Duplicate names make these shares too low (docs/14, "Duplicate names"). With the names
-merged, borrowers with two or more families rise from 25% to 33% of borrowers and from 58% to 69% of
-par. Those with six or more rise from 14% to 25% of par, which is less than double
-(`outputs/model/duplicate_check.csv`).
+up from 9%. Duplicate names make these shares too low: with the names merged, the six-or-more
+share rises from 14% to 25%, less than double (docs/14, "Duplicate names"; every merged figure is
+in `outputs/model/duplicate_check.csv`).
 
 **Disagreement on value** (`V1_range`: the par-weighted range of the families' marks on loans held
 by 2+ families; only those borrowers, 25% of all), cents per dollar owed:
@@ -86,10 +85,8 @@ the HHI of its book (`concentration`).
 
 The clear trend is single-name exposure: 9-12 BDCs a quarter in 2024 had one flagged borrower
 above 5% of the portfolio, and 14-17 since 2025Q1. **This trend does not hold once duplicate names
-are merged** (docs/14, "Duplicate names"; `outputs/model/duplicate_check.csv`): the share of BDCs is
-12% in 2024Q1 and 11% in 2026Q2, against 9% and 11% here. Merging also raises the other
-columns: in 2026Q2 the median is 14.8% and 31% of BDCs are above 20%, the highest quarter in
-the sample (19% in 2025Q4, 29% in 2024Q4). Example: Medallia in 2025Q1, flagged on both
+are merged:** the share of BDCs is then 12% in 2024Q1 and 11% in 2026Q2, against 9% and 11% here,
+and the other columns rise (in 2026Q2, 31% of BDCs above 20%; docs/14, "Duplicate names"). Example: Medallia in 2025Q1, flagged on both
 distress signs while marked at 90, was 5.0% of Onex Direct Lending's portfolio. The largest flagged
 positions are sometimes in fund vehicles rather than operating companies, so check names before
 quoting them.

@@ -1,5 +1,5 @@
-"""BDC fair value and number of active BDCs per quarter (slide 4), and BDCs within US and global private
-credit (slide 3; the ACC and Federal Reserve totals are typed in below). Reads FINAL_DATASET.csv;
+"""BDC fair value and number of active BDCs per quarter, and BDCs within US and global private
+credit (the ACC and Federal Reserve totals are typed in below). Reads FINAL_DATASET.csv;
 writes bdc_growth.png/.csv and private_credit_growth.png/.csv to outputs/eda_plots/."""
 import sys
 from pathlib import Path

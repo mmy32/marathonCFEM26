@@ -1,6 +1,7 @@
-"""Equal-weighted benchmarks (src/9_prediction/models): nothing is fitted. The equal-weighted ranking is
-the benchmark the fitted models are compared with; equal weights on standardized signs is the
-stricter version, reported beside it."""
+"""Equal-weighted rankings of the scorecard's signs (src/9_prediction/models), with nothing fitted: the
+signs' ranks averaged, and their standardized values averaged. The scorecard's benchmark is the mark
+alone (analysis.BENCHMARK), so scripts/run_model.py does not run these; they are kept for a comparison
+with an equal-weighted ranking of the same signs, and tests/test_model.py covers them."""
 from __future__ import annotations
 
 import numpy as np

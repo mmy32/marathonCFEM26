@@ -137,9 +137,6 @@ def add_targets(b: pd.DataFrame, rows: pl.DataFrame, tr: pd.DataFrame) -> tuple[
         b[col] = ""
         b.loc[ex.index, col] = CE.borrower_exit_class(ev["exits"][k], ex)
 
-    b["na_status_next"] = b["na_status_1"]
-    b["has_next"] = b["held_1"]
-
     b["y_na_first"] = b["y_event"].where(b["na_ever"] == 0)
     same = same_lender_entries(ls).assign(_same=1.0)
     b = b.merge(same, on=["borrower", "qsort"], how="left")

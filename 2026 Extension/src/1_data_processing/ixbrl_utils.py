@@ -509,8 +509,8 @@ def cap_equity_unit_principal(df: pd.DataFrame, id_col: str = "investment_identi
     Equity positions sometimes report their unit count as principal (Veronica Holdings
     preferred at 457x cost, VardimanBlack Holdings preferred at 2,449x). It is not a round
     1000x error, so normalize_value_scale leaves it, yet the index books income as rate x
-    principal: two such positions added ~0.9pp of cash and ~0.5pp of PIK income to the
-    2024Q4 Healthcare sub-index. On a position whose identifier names an equity instrument,
+    principal: these two positions alone would add 0.19pp of income to the 2024Q4 index.
+    On a position whose identifier names an equity instrument,
     a principal above EQUITY_UNIT_RATIO x cost is set to cost (flag `|equity_units_capped`).
     """
     out = df.copy()

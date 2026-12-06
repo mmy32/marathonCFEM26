@@ -11,4 +11,4 @@ polars==1.44.1
 pyarrow==25.0.1  # polars .to_pandas(): tranche panel, risk monitor, models
 scipy==1.10.0  # src/9_prediction: p-values of the clustered coefficients
 scikit-learn==1.2.1  # src/9_prediction: the logistic regression and the metrics
-anthropic==0.86.0  # LLM step: get_seniority_debttype.py (its answers are cached)
+anthropic==0.86.0  # LLM step for new quarters: label_new_identifiers.py (step 7b; earlier answers are saved)

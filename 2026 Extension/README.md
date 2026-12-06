@@ -6,7 +6,7 @@ the dataset for two things:
 
 - **The midterm deck** (*Examining Early Warning Signals in Private Credit*, 5 Nov 2026): BDC
   growth, a BDC loan index against the CDLI, borrower warning signs (crowding, disagreement on
-  value, PIK), each BDC's exposure to flagged borrowers, case studies and data-center lending.
+  value, PIK), each BDC's exposure to flagged borrowers, and case studies.
 - **The early-warning scorecard** (after the midterm): ranks borrowers by the chance of a credit
   event within the next two quarters (a BDC puts the borrower's debt on non-accrual), from four
   signs (a low mark, a fall this quarter and over the past year, a switch to paying interest in
@@ -38,8 +38,8 @@ python scripts/run_company_list.py --check                  # ranked list with e
                                                             # model, risk monitor and index runs (without --check: 3 minutes, needs none)
 python src/1_data_processing/bdc_growth.py                  # BDC growth
 python src/1_data_processing/dataset_overview.py            # dataset summary
-python scripts/run_presentation_charts.py                   # the final presentation's charts, about 15 seconds; needs
-                                                            # every run above except the dataset summary
+python scripts/run_presentation_charts.py                   # the final presentation's charts, about 10 seconds; needs
+                                                            # the model, case-study and ranked-list runs
 ```
 
 `plot_data_coverage.py` (filing coverage) also needs `cache/all_metadata.csv` and
@@ -71,9 +71,9 @@ python scripts/run_presentation_charts.py                   # the final presenta
 
 | Midterm slides | Script | Output in `outputs/` |
 |---|---|---|
-| 3-4 BDC growth | `src/1_data_processing/bdc_growth.py` | `eda_plots/private_credit_growth.png`, `bdc_growth.png` |
+| 3-4 BDC growth | `src/1_data_processing/bdc_growth.py` | `eda_plots/private_credit_growth.png`, `bdc_growth.png`, each with its `.csv` |
 | 6 Filings collected and kept | `src/1_data_processing/plot_data_coverage.py` | `index_construction_plots/filings_by_type.png`, `parsing_coverage.png`, `par_retention.csv` |
-| 7 Dataset summary | `src/1_data_processing/dataset_overview.py` | `eda_plots/dataset_overview.png` |
+| 7 Dataset summary | `src/1_data_processing/dataset_overview.py` | `eda_plots/dataset_overview.png`, `dataset_overview.csv`, `dataset_overview_sectors.csv` |
 | 8 Index vs CDLI | `src/2_index_construction/index_construction.py` | `index_construction_plots/index_vs_cdli_panels.png`, `index_vs_cdli_stats.csv`, `index_vs_cdli_returns.csv` |
 | 9-10, 13, 24 Case studies | `scripts/run_distress_event_study.py` | `risk_monitor/distress/case_studies/` |
 | 11-15 Warning signs, BDC exposure | `scripts/run_risk_monitor.py` | `risk_monitor/signals/` |
@@ -83,6 +83,20 @@ python scripts/run_presentation_charts.py                   # the final presenta
 Not produced by code: slide 2 (the Federal Reserve's chart), slide 7's "~96% private" (a separate
 LLM check) and slide 24's news sources. On slide 6, "2,021 read" is the parsed-filings total
 that `plot_data_coverage.py` prints.
+
+The final report's figures, by section (the report itself gives no file paths):
+
+| Final report section | Figures in `outputs/` | Script |
+|---|---|---|
+| Introduction | `eda_plots/private_credit_growth.png` | `src/1_data_processing/bdc_growth.py` |
+| Data Pipeline | `index_construction_plots/filings_by_type.png`, `parsing_coverage.png` | `src/1_data_processing/plot_data_coverage.py` |
+| Exploratory Data Analysis | `eda_plots/bdc_growth.png`, `dataset_overview.png` | `src/1_data_processing/bdc_growth.py`, `dataset_overview.py` |
+| Index Construction and Results | `index_construction_plots/index_vs_cdli_panels.png` | `src/2_index_construction/index_construction.py` |
+| Warning Signs | `risk_monitor/signals/warning_crowding.png`, `warning_disagreement.png`, `warning_pik.png`, `bdc_exposure.png` | `scripts/run_risk_monitor.py` |
+| Early-Warning Scorecard | `model/event_profile.png`, `event_rate_by_predictor.png`, `odds_ratios.png`, `oos_score_deciles.png`, `rolling_auc_by_quarter.png` | `scripts/run_model.py` |
+| Case Studies | `risk_monitor/distress/case_studies/medallia_marks.png`, `first_brands_group_marks.png`, `webpt_marks.png` | `scripts/run_distress_event_study.py` |
+| Appendix A | `model/predictor_correlations.png`, `oos_capture_gap.png`, `oos_list_disagreement.png` | `scripts/run_model.py` |
+| Appendix B (four more cases) | `risk_monitor/distress/case_studies/athletico_management_marks.png`, `bvi_medical_marks.png`, `logrhythm_marks.png`, `premier_imaging_marks.png` | `scripts/run_distress_event_study.py` |
 
 | Poster | Script | Output in `outputs/` |
 |---|---|---|
@@ -95,12 +109,6 @@ that `plot_data_coverage.py` prints.
 | Score decile chart | `scripts/run_presentation_charts.py` | `final_presentation/poster_deciles.png`, drawn from `model/oos_deciles.csv` |
 | Results table | `scripts/run_model.py` | `model/oos_benchmarks.csv`, `oos_capture.csv`, `oos_auc_by_event.csv`, `rolling_by_quarter.csv` |
 | Next step: the blind test, scored now with today's coefficients | `scripts/run_model.py` | `model/blind_test_2026Q1_scores.csv` |
-
-The two poster charts are drawn at the size they are placed on the poster, in Arial, the poster's
-typeface, so they are inserted at 100%: the Medallia chart with every label at 7.5 pt, the decile
-chart (463 x 174 px on the 1920 px slide) with labels of 13 to 14 px, like the poster's chart notes.
-On a computer without Arial, matplotlib's DejaVu Sans stands in and those two PNGs differ from the
-committed ones.
 
 `scripts/run_presentation_charts.py` draws every chart in the final presentation (18 slides shown as 40
 steps; most topics take two or three steps that highlight one part at a time):
@@ -124,18 +132,15 @@ its Q1 2025 10-Q (`data/final_dataset/`), and their 1,986 filings from 196 BDCs 
 (slides 6-7 above). Slides 20-21's
 logistic regression example is Medallia's Q1 2025 row in `model/case_study_ranks.csv`, and its
 11-point comparison comes from `model/coefficients.csv`. Slides 25-27's Computer Data Source
-quarters and ranks, and slide 33's count of missed non-accruals, come from `model/oos_predictions.csv`,
-`model/model_panel.csv` and `data/final_dataset/FINAL_DATASET.csv`. Slide 34's top ten (with this quarter's fall) and
-slides 38-40's figures come from `model/scorecard_2026Q2_companies.csv`.
+quarters and ranks, and slide 33's count of missed non-accruals, come from `data/model/oos_predictions.csv`,
+`data/model/model_panel.csv` and `data/final_dataset/FINAL_DATASET.csv`. Slide 34's top ten (with this quarter's fall) and
+slides 38-40's figures come from `model/scorecard_2026Q2_companies.csv`. The 0.95 correlation with
+the CDLI in the speaker notes is in `index_construction_plots/index_vs_cdli_stats.csv`.
 
-The script also still draws the charts of the presentation's longer earlier version, which no slide
-uses now: `index_vs_cdli.png` (its 0.95 correlation, in
-`index_construction_plots/index_vs_cdli_stats.csv`, is now in the speaker notes), `term_changes.png`, `odds_ratios.png`, `fair_value.png`, `signs_now.png`, `signs_past.png`,
-`sign_selection.png`, `watch_list.png`, `deciles.png`, `correlations.png` and the three
-`midterm_*.png`.
-
-These charts are also drawn in Arial at their size on the slide (1920 x 1080 px), at twice that
-resolution, so each image is placed at half its width and height in pixels.
+The poster's and the presentation's charts are drawn in Arial at the size they are placed (the
+slides' at twice that resolution), so they are inserted at 100%; the scripts' docstrings give the
+sizes. On a computer without Arial, matplotlib's DejaVu Sans stands in and the PNGs differ from the
+committed ones.
 
 ## Rebuilding FINAL_DATASET.csv from the filings
 
@@ -169,9 +174,10 @@ Shared input files, each at the path shown:
 | `data/enriched/borrower_name_cleaned.csv`, `_seniority_sector_llm_checkpoint.csv` | Borrower lookup and cached LLM sector answers |
 | `data/final_dataset/labels_by_identifier.csv` (+ `labels_validated.json`, `AUDIT_SUMMARY.md`) | Validated borrower, seniority and sector labels |
 
-The LLM step (`get_seniority_debttype.py`) needs
-`ANTHROPIC_API_KEY`, but its answers are cached, so nothing above needs a key. Never commit a
-key; `claude_api_key.txt` is git-ignored.
+No step above calls an LLM: the earlier sector answers and the validated labels are saved. Only
+labeling the identifiers of a quarter after 2026Q2 (`label_new_identifiers.py`, step 7b in
+[docs/6](docs/6_final_dataset.md)) calls Claude and needs `ANTHROPIC_API_KEY`. Never commit a key;
+`claude_api_key.txt` is git-ignored.
 
 ## Tests
 
@@ -187,42 +193,20 @@ python tests/test_nonaccrual_bdc_type.py
 
 1. [Pipeline overview](docs/1_pipeline_overview.md): download, parse, preprocess
 2. [iXBRL cleaning](docs/2_ixbrl_cleaning.md): rate, currency and value rules
-3. [Seniority and sector](docs/3_seniority_sector.md)
 4. [Index construction](docs/4_index_construction.md)
-6. [Building FINAL_DATASET.csv](docs/6_final_dataset.md)
+6. [Building FINAL_DATASET.csv](docs/6_final_dataset.md): labels, flags and the LLM steps
 7. [Crowding](docs/7_concentration_crowding.md)
 11. [Tranche matching and manager families](docs/11_tranche_matching.md)
 12. [Risk monitor](docs/12_risk_monitor.md): warning signs and BDC exposure
 13. [Borrower panel and case studies](docs/13_distress_event_study.md)
 14. [Early-warning model](docs/14_early_warning_model.md)
 
-(Numbers 5, 8, 9 and 10 were retired.)
+(Numbers 3, 5, 8, 9 and 10 were retired.)
 
-## History
+## Archive
 
-The repo keeps only current work. Earlier analyses, outputs and fuller versions of these docs
-(sector sub-indices, HHI concentration, the stress events built on `val_ret`, reproducibility logs)
-are in `ORIE 5220/miscellaneous/`, and its `MOVES.txt` lists where each file came from. The main
-steps:
-
-- 2026-10-24: old and duplicate files moved to `../just in case/`.
-- 2026-11-08: everything outside the midterm deck moved out.
-- 2026-11-12: `val_ret` and the stress events removed; the early-warning model added.
-- 2026-11-13 to 11-16: the model rebuilt to the sponsor's rules: one outcome (a credit event
-  within two quarters: non-accrual or a lender's concession), one small logistic scorecard tested
-  out of sample, the other term changes and the exits counted beside the outcome. Earlier
-  versions (other outcomes, ridge, lasso, trees, a neural network) are in the git history; the
-  version with non-accrual alone as the outcome is in
-  `ORIE 5220/miscellaneous/model_before_credit_event_outcome_2026-11-16/`.
-- 2026-11-23: a PIK switch in the past year added as a fifth sign (after the test had been seen);
-  pairwise interactions and recency weighting tested and left out; two filing artifacts removed
-  from the model's PIK switch (`pik_metrics.pik_switch_clean`; the risk monitor keeps
-  `is_distress_amendment`); the scorecard is benchmarked against the mark alone. Files not
-  covered by the poster or the sponsor's agenda moved out: the data-center study (`src/6_data_center/`,
-  docs/10) and two superseded model scripts (`run_simple_models.py`, `run_calibration_eval.py`).
-- 2026-12-03: the outcome back to non-accrual alone (a lender's concession is counted beside it,
-  and the wider outcome is a robustness row); the sign rule and caps applied unchanged to the same
-  five candidates kept four signs (the PIK switch this quarter dropped). Every output, the
-  presentation charts and the look-ahead check rerun. The poster's results chart is now the score
-  deciles (`poster_deciles.png`, from `scripts/run_presentation_charts.py`) in place of the capture
-  curve.
+The repo keeps only current work. Earlier analyses, outputs, charts and fuller versions of these
+docs are in `ORIE 5220/miscellaneous/` (files moved out on 2026-10-24 are in `../just in case/`).
+Each archive's `MOVES.txt` lists, by date, where every file came from and why it moved. The git
+history has every earlier version, including the model's earlier outcomes and estimators;
+[docs/14](docs/14_early_warning_model.md) lists the choices made after the test had been seen.

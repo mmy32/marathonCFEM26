@@ -1,6 +1,5 @@
 """Borrower-quarter panel (all BDCs combined: price, crowding, lender concentration, dispersion,
-PIK, non-accrual) and the case-study tables. The stress events built on the valuation return
-(val_ret) were removed on 2026-11-12; see docs/13_distress_event_study.md."""
+PIK, non-accrual) and the case-study tables. See docs/13_distress_event_study.md."""
 from __future__ import annotations
 
 import numpy as np
