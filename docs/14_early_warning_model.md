@@ -87,8 +87,9 @@ python scripts/check_look_ahead.py     # look-ahead check (section 6), about 8 m
   later and one at t + 2 two filings later, so the scorecard warns one to two filings ahead.
 - **Two quarters is the primary, short-horizon specification,** the short end of the sponsor's
   two to four. Every stage scores one quarter of borrowers, so every scored window is two quarters
-  long. A four-quarter version is not run: its latest testable signals would be 2025Q2, fitted on
-  five quarters. It becomes possible once 2026Q3 and 2026Q4 are loaded.
+  long. Three- and four-quarter windows were run once, outside the repo, with the scorecard
+  unchanged (section 4, "Longer horizons"). At four quarters the latest testable signals are
+  2025Q2; recent quarters can be tested once 2026Q3 and 2026Q4 are loaded.
 - **No look-ahead in the data pipeline** (`scripts/check_look_ahead.py`, section 6): the panel
   rebuilt from data cut after 2025Q2 or 2025Q4 (the end of development and the test quarter)
   gives the same signs, sample, outcomes and scores as the full build.
@@ -289,7 +290,7 @@ non-accrual alone.
 - **The choice among the near misses is fragile.** With duplicate names merged ("Duplicate
   names"), the past-year PIK switch still passes (+0.017), but the fall over the past year does
   not (+0.003), and the PIK switch this quarter (+0.007) and the valuation gap (+0.006) do. The
-  published choice is kept; test ROC-AUC is 0.845 to 0.852 with any one of these three added or
+  published choice is kept; test ROC-AUC is 0.846 to 0.851 with any one of these three added or
   dropped (`robustness_summary.csv`).
 - The mark alone scores 0.800, just below the baseline. It stays because the sponsor's baseline
   is the mark and its recent change; in the full model the fall this quarter is significant
@@ -389,11 +390,11 @@ this small; the seven quarters together can.
 |---|---|---|---|---|
 | All | 87 | 0.845 | 0.838 | +0.007 [-0.005, 0.020] |
 | First at t + 1 | 47 | 0.859 | 0.859 | +0.001 [-0.011, 0.013] |
-| First at t + 2 (none at t + 1) | 40 | 0.828 | 0.814 | +0.014 [-0.009, 0.041] |
+| First at t + 2 (none at t + 1) | 40 | 0.827 | 0.814 | +0.014 [-0.009, 0.041] |
 
 - **Events two quarters ahead are harder to find,** for both models (0.83 against 0.86 at t + 1),
   and that is where the scorecard's gain is: +0.014 [-0.009, 0.041] on the test, +0.021 [0.007,
-  0.039] over all seven quarters (+0.015 [0.002, 0.032] at t + 1).
+  0.039] over all seven quarters (+0.014 [0.002, 0.032] at t + 1).
 
 | Score decile | Realized event rate [95% CI] | Predicted | Realized ÷ predicted [95% CI] |
 |---|---|---|---|
@@ -459,6 +460,41 @@ labelled as such, with the same signs refitted on each: first-ever non-accrual 0
 borrower accruing at t 0.844 on 86; non-accrual or a lender's concession (the outcome from
 2026-11-16 to 2026-12-03) 0.748 on 283 events, or 0.753 with the five signs the rule kept for it;
 non-accrual or any of the five term changes 0.580 on 808 events.
+
+**Longer horizons: three and four quarters** (run once on 2026-12-06, outside the repo; scripts,
+tables and logs in `ORIE 5220/miscellaneous/horizon_check_2026-12-06/`; the final report's
+Section 7.8 and Table A7). The scorecard was refitted, with the same four signs and caps, to
+non-accrual within 3 and within 4 quarters (`config.HORIZON` = 3 or 4). Each quarter is scored by a
+fit on the windows closed by then and compared with the mark alone, fitted the same way. Signs and
+sample are identical at every horizon, and the outcomes nest. Only 2024Q4-2025Q2 can be scored by
+all three windows:
+
+| Non-accrual within | Events | Scorecard | Mark alone | Gain [95% CI] | Riskiest 10% catches | Event rate in riskiest 10% |
+|---|---|---|---|---|---|---|
+| 2 quarters | 231 | 0.832 | 0.799 | +0.032 [0.010, 0.062] | 62% | 10% |
+| 3 quarters | 356 | 0.826 | 0.791 | +0.034 [0.013, 0.060] | 60% | 16% |
+| 4 quarters | 477 | 0.813 | 0.786 | +0.027 [0.009, 0.046] | 55% | 21% |
+
+- **The ranking holds at 3 and 4 quarters,** and the gain over the mark alone stays about +0.03
+  (PR-AUC +0.03 to +0.04). In the latest quarter each window can score, the gain is +0.018
+  [-0.003, 0.040] at 3 quarters (2025Q3 borrowers, 142 events) and +0.026 [0.003, 0.053] at 4
+  (2025Q2, 174 events). These quarters flatter every horizon (the 2-quarter gain is +0.032 there,
+  against +0.007 in the test), so compare the rows with each other, not with the test. Over all
+  the quarters each window can score, the gain looks larger at 3 and 4 quarters (+0.028, +0.027)
+  than at 2 (+0.018) only because the longer windows cannot score 2025Q3-Q4.
+- **The warning reaches about three quarters ahead.** In the 4-quarter run, by the quarter of the
+  first flag: t + 1 +0.028 [0.002, 0.060] (107 events), t + 2 +0.042 [0.013, 0.077] (124), t + 3
+  +0.033 [0.008, 0.065] (125) and t + 4 +0.005 [-0.022, 0.031] (121; 0.773 against 0.767). In the
+  3-quarter run, events first flagged at t + 3 give 0.799 against 0.758, +0.040 [0.016, 0.066].
+- **No separate scorecard is needed to rank.** The 2-quarter scorecard, as it stood each quarter,
+  ranks the 3- and 4-quarter outcomes within 0.002 of the refits, but its probabilities run low
+  for them (realized ÷ predicted 1.6 at 3 quarters and 2.2 at 4; the refits 0.98 to 1.01).
+- **The sign rule keeps all four signs at every horizon.** It would also keep the PIK switch this
+  quarter at 3 quarters (+0.006) and at 4 (+0.013 [0.003, 0.026], the only one of these with an
+  interval above zero), and the valuation gap at 3 (+0.007). Nothing was changed.
+- **Thin and not blind:** 3 scored quarters at 4 quarters and 5 at 3, against 7 at 2, and the signs
+  were chosen on the 2-quarter outcome in overlapping quarters. Fewer borrowers get a label (88% at
+  2 quarters, 83% at 3, 78% at 4), because more leave the books before a longer window closes.
 
 ## 5. The scorecard for 2026Q2
 
@@ -554,7 +590,7 @@ non-accrual, but public sources did not confirm it, so the two stay apart.
 |---|---|---|
 | Test: borrowers, events | 5,162, 87 | 4,708, 83 |
 | Test ROC-AUC: scorecard, mark alone | 0.845, 0.838 | 0.837, 0.836 |
-| Gain over the mark, test | +0.007 [−0.005, 0.020] | +0.001 [−0.007, 0.013] |
+| Gain over the mark, test | +0.007 [−0.005, 0.020] | +0.001 [−0.007, 0.012] |
 | Gain over the mark, all seven quarters | +0.018 [0.005, 0.032] | +0.019 [0.006, 0.036] |
 | Gain on events first seen at t + 2, test | +0.014 [−0.009, 0.041] | +0.004 [−0.012, 0.021] |
 | Share of events in the riskiest fifth: scorecard, mark alone | 79.3%, 77.0% | 77.1%, 75.9% |
@@ -603,7 +639,7 @@ The first five matter most; each says how to read the result and what would sett
    the past year passed the half-point rule by little (+0.0068, with an interval reaching
    -0.0004), and the PIK switch this quarter (+0.0044) and the valuation gap (+0.0037) fell just
    short; with duplicate names merged these three swap places (section 3). The test barely depends
-   on it: ROC-AUC 0.845 to 0.852 with any one of the three added or dropped. PIK history is the one
+   on it: ROC-AUC 0.846 to 0.851 with any one of the three added or dropped. PIK history is the one
    robust addition.
 3. **No blind test in the data used.** Each of these choices was made after a version of the
    2025Q4 test had been seen:
@@ -642,7 +678,10 @@ Further limitations:
 - **The past-year PIK switch looks back less far at the start of the data,** which begins in
   2023Q1: signals of 2023Q2-Q4 see one or two earlier quarters, not three. Every fit includes
   these quarters.
-- **One horizon:** two quarters only (see "How the sponsor's definitions are applied").
+- **Longer horizons rest on few quarters:** the scorecard is fitted and tested at two quarters.
+  Three- and four-quarter windows were run once, outside the repo (section 4, "Longer horizons"):
+  the ranking holds, but on only 5 and 3 scored quarters, and a full year ahead the scorecard adds
+  nothing to the mark.
 - **Losses at exit are not in the outcome:** a loan sold or written off leaves the schedule
   without a recovery figure. It is counted as an impaired exit when it left marked well below par
   (208 exits, 408 at the second cutoff; section 2).
