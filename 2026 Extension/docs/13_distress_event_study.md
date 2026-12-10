@@ -19,13 +19,14 @@ Code: `src/8_risk_monitor/distress_event_study.py`. Reads only `FINAL_DATASET.cs
   `data/reference/case_studies.csv` (WebPT, BVI Medical, Medallia, LogRhythm, Premier Imaging,
   Athletico Management, First Brands Group) it writes `<name>_quarterly.csv` (signal path by
   quarter), `<name>_lenders.csv` (each BDC's family, type, par, its mark, the loan's weight in
-  its book, PIK rate and non-accrual) and `<name>_marks.png`; `case_studies.csv` copies the list,
-  with why and when each case was added. Add a row to the reference file to add a case.
+  its book, PIK rate and non-accrual). For the three cases the final report shows lender by lender
+  (WebPT, BVI Medical and LogRhythm, `charts.REPORT_CASES`) it also draws `<name>_marks.png`; the
+  final presentation's charts of the other four are drawn from their quarterly files by
+  `scripts/run_presentation_charts.py`. The reference file says why and when each case was added;
+  add a row to it to add a case.
 - A lender's mark uses only the rows the model would price (`tranches.price_rule`; `fv_px` and
   `par_px` in the lender files), so undrawn commitments, which have par but no cost, do not lower
   it (counting them would put WebPT at Goldman Sachs and Monroe at 80 in 2026Q2, not 87 and 89).
-  The chart titles say "same loan" except for First Brands, whose lenders hold different mixes of
-  first and second liens (`charts.CASE_MIXED`).
 - `medallia_marks_poster.png` is the Medallia chart at the size it is placed on the poster (4.0 x
   1.62 inches, every label at 7.5 pt in Arial, `charts.POSTER_FONT`), with the legend beside the
   plot and no title; insert it at 100%. `charts.POSTER_CASES` lists the cases drawn this way.

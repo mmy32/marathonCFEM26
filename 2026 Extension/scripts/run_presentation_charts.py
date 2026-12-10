@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Draws every chart in the final presentation from the saved results and writes them to
-outputs/final_presentation/. README.md lists the slide each chart is on and the files it reads.
+"""Draws every chart in the final presentation, its appendix included, from the saved results and
+writes them to outputs/final_presentation/. README.md lists the page each chart is on and the files
+it reads.
 
 Every value, quarter and rank on a chart is read from those files; only the wording, the places
 of some labels and the quarter a case study's slide talks about are set here. Each chart is drawn
@@ -31,7 +32,8 @@ from matplotlib.path import Path as Outline
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src" / "1_data_processing"))
-from paths import MODEL_DIR, PRESENTATION_DIR, RISK_MONITOR_DIR, add_code_dirs_to_path  # noqa: E402
+from paths import INDEX_PLOTS_DIR, MODEL_DIR, PRESENTATION_DIR, RISK_MONITOR_DIR, \
+    add_code_dirs_to_path  # noqa: E402
 add_code_dirs_to_path()
 
 from charts import POSTER_FONT  # noqa: E402
@@ -141,6 +143,10 @@ def blend(color: str, share: float):
 
 def signed(x: float) -> str:
     return f"{x:+.3f}".replace("-", "−")
+
+
+def interval(lo: float, hi: float, d: int = 3) -> str:
+    return f"[{lo:.{d}f}, {hi:.{d}f}]".replace("-", "−")
 
 
 def plain_quarter(q: str) -> str:
@@ -443,13 +449,61 @@ def sectors():
     return fig
 
 
-CHARTS = {  # the deck's charts in slide order
+# ---- the appendix's charts
+def index_vs_cdli():
+    """Quarterly returns of our loan index and the CDLI."""
+    d = pd.read_csv(INDEX_PLOTS_DIR / "index_vs_cdli_returns.csv")
+    x = np.arange(len(d))
+    fig, _ = canvas(1040, 496)
+    ax = plot_area(fig, 62, 16, 954, 428)
+    for col, color in (("CDLI", ORANGE), ("IndexReturn", BLUE)):
+        line(ax, x, 100 * d[col], color, dot=11)
+    for at, color, name in ((-0.3, BLUE, "Our BDC loan index"), (5.3, ORANGE, "CDLI")):
+        line(ax, [at, at + 0.75], [0.55, 0.55], color)
+        text(ax, at + 0.95, 0.55, name)
+    ax.set(xlim=(-0.95, len(d) - 0.6), ylim=(0, 4))
+    starts = [i for i, q in enumerate(d["cal_q"]) if i == 0 or q.endswith("Q1")]
+    ax.set_xticks(starts, [plain_quarter(d["cal_q"][i]) for i in starts])
+    ax.set_yticks(range(5), [f"{v}%" for v in range(5)])
+    return fig
+
+
+def odds_ratios():
+    """How many times each sign of the fitted scorecard multiplies the odds of a credit event."""
+    c = model_table("coefficients.csv")
+    c = c[c["spec"] == "scorecard"].set_index("term")
+    points = (100 * c["per"]).round()                                 # the change each odds ratio is for, in points
+    names = {"pik_past_year": "PIK switch, prior 3 quarters", "price": f"Mark {points['price']:.0f} points lower",
+             "max_drawdown": f"Largest fall, past year:\n{points['max_drawdown']:.0f} points more",
+             "fall_1q": f"Fall this quarter:\n{points['fall_1q']:.0f} points more"}
+    assert set(names) == set(c.index) - {"const"}                     # every sign of the scorecard is drawn
+    odds = c.loc[list(names), ["odds_ratio", "or_ci_low", "or_ci_high"]]
+    odds.loc["price"] = 1 / odds.loc["price", ["odds_ratio", "or_ci_high", "or_ci_low"]].to_numpy()     # for a lower mark
+    per = 420 / (odds["or_ci_high"].max() - 1)                        # the widest interval ends at 810 px
+
+    def at(v):
+        return 390 + per * (v - 1)                                    # bars start at 1x, no effect
+
+    fig, page = canvas(1060, 440)
+    for i, (term, (o, lo, hi)) in enumerate(odds.sort_values("odds_ratio", ascending=False).iterrows()):
+        y = 55 + 110 * i
+        text(page, 0, y, names[term], 26, INK, bold=True, linespacing=1.25)
+        bar(page, at(1), y - 18, at(o) - at(1), 36, BLUE, column=False)
+        page.plot([at(lo), at(hi)], [y, y], color=INK, lw=4 * PX, solid_capstyle="butt", zorder=5)
+        text(page, 840, y, f"{o:.1f}×", 26, bold=True)
+        text(page, 904, y, interval(lo, hi, 1), 26)
+    page.plot([at(1)] * 2, [6, 434], color=AXIS, lw=2 * PX, zorder=1)
+    return fig
+
+
+CHARTS = {  # the deck's charts in page order, then its appendix's
     "medallia": partial(case, "MEDALLIA", "medallia", "2025Q1"), "riskiest_tenth": riskiest_tenth,
     "event_profile": event_profile,
     "athletico": partial(case, "ATHLETICO MANAGEMENT", "athletico_management", "2026Q1"), "pik_by_mark": pik_by_mark,
     "test_design": test_design, "auc": partial(metric_bars, "auc"), "pr_auc": partial(metric_bars, "pr_auc"),
     "gain_by_quarter": gain_by_quarter, "first_brands": partial(case, "FIRST BRANDS GROUP", "first_brands_group", "2025Q2"),
-    "sectors": sectors, "premier_imaging": partial(case, "PREMIER IMAGING", "premier_imaging", "2026Q2")}
+    "sectors": sectors, "premier_imaging": partial(case, "PREMIER IMAGING", "premier_imaging", "2026Q2"),
+    "index_vs_cdli": index_vs_cdli, "odds_ratios": odds_ratios}
 POSTER_CHARTS = {"poster_deciles": poster_deciles}
 
 

@@ -1,8 +1,8 @@
 """The inputs (signs) of the early-warning model (src/9_prediction), built at the borrower-quarter level
 from the tranche-quarter panel: the mark (FV / PAR), its change over the same loans, the rolling max
 drawdown, the PIK switch, valuation dispersion and crowding. FEATURES is the one registry of what is
-known about each input (unit, cap, direction of risk, event-rate buckets); the other modules read
-it. A sign at t uses only what is filed for quarter t (or earlier, for the drawdown)."""
+known about each input (unit, cap, event-rate buckets); the other modules read it. A sign at t uses
+only what is filed for quarter t (or earlier, for the drawdown)."""
 from __future__ import annotations
 
 import numpy as np
@@ -17,35 +17,31 @@ from config import DD_WINDOW, JUNIOR_LIENS, MARKDOWN, PIK_LOOKBACK
 # points of par); cap = fixed (low, high) bounds applied before fitting (a mark below 70 counts as
 # 70, a move of more than 20 points in the quarter or a fall of more than 20 over the year as 20,
 # six or more lender families as five: beyond them risk keeps rising far more slowly than the
-# logistic's straight line); risk = +1 if a higher value means more risk (equal-weighted ranking);
-# zero_if_missing = structurally missing (0 where has_dispersion == 0); buckets = (edges, labels)
-# for event rates, in points of par (0.01 = one point), right-closed unless buckets_closed = "left".
-# The model reads the mark's move over the quarter as a fall (fall_1q = -d_price, a fall is
-# positive), like the fall over the past year; d_price, the signed change, stays in the panel for
-# the drawdown.
+# logistic's straight line); zero_if_missing = structurally missing (0 where has_dispersion == 0);
+# buckets = (edges, labels) for event rates, in points of par (0.01 = one point), right-closed
+# unless buckets_closed = "left". The model reads the mark's move over the quarter as a fall
+# (fall_1q = -d_price, a fall is positive), like the fall over the past year; d_price, the signed
+# change, stays in the panel for the drawdown.
 FEATURES = {
-    "price": {"unit": 0.10, "cap": (0.70, None), "risk": -1,
+    "price": {"unit": 0.10, "cap": (0.70, None),
               "buckets": ([-np.inf, 0.80, 0.90, 0.95, 0.98, np.inf],
                           ["below 80", "80-90", "90-95", "95-98", "98 and up"])},
     "price_rel": {"unit": 0.10},
-    "fall_1q": {"unit": 0.05, "cap": (-0.20, 0.20), "risk": 1, "buckets_closed": "left",
+    "fall_1q": {"unit": 0.05, "cap": (-0.20, 0.20), "buckets_closed": "left",
                 "buckets": ([-np.inf, -0.01, 0.01, 0.05, np.inf], ["rose 1+", "within 1", "fell 1-5", "fell 5+"])},
     "fall_1q_adj": {"unit": 0.05},
-    "max_drawdown": {"unit": 0.05, "cap": (None, 0.20), "risk": 1,
+    "max_drawdown": {"unit": 0.05, "cap": (None, 0.20),
                      "buckets": ([-np.inf, 0.01, 0.05, 0.10, np.inf], ["under 1", "1-5", "5-10", "over 10"])},
-    "pik_switch": {"risk": 1},
-    "pik_past_year": {"risk": 1},
-    "dispersion": {"unit": 0.01, "risk": 1, "zero_if_missing": True,
+    "dispersion": {"unit": 0.01, "zero_if_missing": True,
                    "buckets": ([-np.inf, 0.005, 0.01, 0.02, 0.05, np.inf],
                                ["under 0.5", "0.5-1", "1-2", "2-5", "over 5"])},
     "dispersion_std": {"unit": 0.01, "zero_if_missing": True},
-    "crowding": {"cap": (None, 5), "risk": 1, "buckets": ([-np.inf, 1, 2, 4, np.inf], ["1", "2", "3-4", "5+"])},
+    "crowding": {"cap": (None, 5), "buckets": ([-np.inf, 1, 2, 4, np.inf], ["1", "2", "3-4", "5+"])},
     "d_pik_pp": {"unit": 10.0},
     "junior_share": {"unit": 0.5},
 }
 PREDICTOR_CAPS = {k: v["cap"] for k, v in FEATURES.items() if "cap" in v}
 UNITS = {k: v["unit"] for k, v in FEATURES.items() if "unit" in v}
-RISK_SIGN = {k: v["risk"] for k, v in FEATURES.items() if "risk" in v}
 STRUCTURAL_ZERO = {k for k, v in FEATURES.items() if v.get("zero_if_missing")}
 BUCKETS = {k: v["buckets"] for k, v in FEATURES.items() if "buckets" in v}
 BUCKETS_LEFT_CLOSED = {k for k, v in FEATURES.items() if v.get("buckets_closed") == "left"}

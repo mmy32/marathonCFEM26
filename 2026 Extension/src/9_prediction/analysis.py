@@ -26,20 +26,6 @@ def labelled_risk_set(m: pd.DataFrame, fit_end: int) -> pd.DataFrame:
     return m[m["na_risk_set"] & m[OUTCOME].notna() & (m["qsort"] <= fit_end)]
 
 
-def predictor_summary(m: pd.DataFrame, fit_end: int) -> pd.DataFrame:
-    """Each sign on the labelled risk set: all borrowers, then by outcome."""
-    d = labelled_risk_set(m, fit_end)
-    cols = ["price", "fall_1q", "pik_switch", "pik_past_year", "dispersion", "crowding", "max_drawdown", "d_pik_pp",
-            "dispersion_std"]
-    out = []
-    for group, g in [("all", d), ("no event in t+1..t+2", d[d[OUTCOME] == 0]), ("event in t+1..t+2", d[d[OUTCOME] == 1])]:
-        for c in cols:
-            s = g[c]
-            out.append({"predictor": c, "group": group, "n": len(s), "missing_share": s.isna().mean(),
-                        "mean": s.mean(), "p10": s.quantile(0.1), "median": s.median(), "p90": s.quantile(0.9)})
-    return pd.DataFrame(out)
-
-
 def event_rates(m: pd.DataFrame, fit_end: int) -> pd.DataFrame:
     """Event rate (borrower-resampled 95% interval) by bucket of each sign (labelled risk set)."""
     d = labelled_risk_set(m, fit_end)
@@ -386,16 +372,15 @@ def ranks_by_outcome(m: pd.DataFrame, train_end: int, test_qs: list[int]) -> pd.
     return t.rename_axis("what_happened").reset_index()
 
 
-def robustness(m: pd.DataFrame, fit_end: int, train_end: int, test_qs: list[int]) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Alternative sign and outcome definitions: in-sample coefficients on predictor quarters
-    <= fit_end, and on the out-of-sample test the ROC-AUC, PR-AUC, realized / predicted events
-    (overall and in the riskiest tenth) and the highest predicted probability."""
-    coefs, summary = [], []
+def robustness(m: pd.DataFrame, fit_end: int, train_end: int, test_qs: list[int]) -> pd.DataFrame:
+    """Alternative sign and outcome definitions: the in-sample fit on predictor quarters <= fit_end
+    (rows, events, AUC), and on the out-of-sample test the ROC-AUC, PR-AUC, realized / predicted
+    events (overall and in the riskiest tenth) and the highest predicted probability."""
+    summary = []
     for variant, outcome, cols, multi in ROBUSTNESS:
         caps = {} if variant == NO_CAPS else PREDICTOR_CAPS
         d = model_frame(m, cols, outcome, only_multi=multi)
         c = coefficient_table(d[d["qsort"] <= fit_end], cols, {"variant": variant, "outcome": outcome}, caps)
-        coefs.append(c)
         p = split_predictions(d, cols, train_end, test_qs, caps)
         top = p[score_decile(p) == 10]
         summary.append({"variant": variant, "outcome": outcome, "predictors": ", ".join(cols),
@@ -406,7 +391,7 @@ def robustness(m: pd.DataFrame, fit_end: int, train_end: int, test_qs: list[int]
                         "test_realized_to_predicted": p["y"].sum() / p["pred"].sum(),
                         "test_top_decile_realized_to_predicted": top["y"].sum() / top["pred"].sum(),
                         "test_max_probability": p["pred"].max()})
-    return pd.DataFrame(summary), pd.concat(coefs, ignore_index=True)
+    return pd.DataFrame(summary)
 
 
 def _capped(d: pd.DataFrame) -> pd.Series:

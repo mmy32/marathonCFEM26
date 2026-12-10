@@ -112,7 +112,6 @@ def main(cached: bool = False):
     print(xl.round(3).to_string(index=False))
 
     print("The signs one by one ...")
-    A.predictor_summary(m, fit_end).to_csv(out / "predictor_summary.csv", index=False)
     er = A.event_rates(m, fit_end)
     er.to_csv(out / "event_rates_by_bucket.csv", index=False)
     C.event_rate_by_predictor(er, out / "event_rate_by_predictor.png", window)
@@ -121,17 +120,14 @@ def main(cached: bool = False):
     print(ph.round(4).to_string(index=False))
     ep = A.event_profile(m, fit_end)
     ep.to_csv(out / "event_profile.csv", index=False)
-    C.event_profile(ep, out / "event_profile.png", f"{q_next(first)}-{SCORE_Q}")
 
     print("In-sample coefficients (clustered by borrower) ...")
     coefs = A.coefficients(m, fit_end)
     coefs.to_csv(out / "coefficients.csv", index=False)
-    C.odds_ratios(coefs, out / "odds_ratios.png", window)
     print(coefs[coefs["term"] != "const"][["spec", "term", "per", "coef", "se_cluster", "p_value", "odds_ratio",
                                            "n_obs", "n_events"]].round(4).to_string(index=False))
     co = A.collinearity(m, fit_end)
     co.to_csv(out / "predictor_correlations.csv", index=False)
-    C.predictor_correlations(co, out / "predictor_correlations.png", window)
     print(co.round(3).to_string(index=False))
 
     print(f"Sign selection: rolling out of sample, signs up to {TRAIN_END} ...")
@@ -146,7 +142,6 @@ def main(cached: bool = False):
         raise SystemExit(f"The rule keeps {kept}; specs.SCORECARD is {SCORECARD}. Update SCORECARD.")
     bq = A.by_quarter(roll)
     bq.to_csv(out / "rolling_by_quarter.csv", index=False)
-    C.rolling_auc_by_quarter(bq, out / "rolling_auc_by_quarter.png", TRAIN_END, TEST_QS[0])
     print(bq.round(3).to_string(index=False))
 
     print(f"Out-of-sample test: fitted on signs up to {TRAIN_END}, events in {test_events} ...")
@@ -154,13 +149,11 @@ def main(cached: bool = False):
     perf.to_csv(out / "oos_performance.csv", index=False)
     dec.to_csv(out / "oos_deciles.csv", index=False)
     preds.to_csv(MODEL_DATA_DIR / "oos_predictions.csv", index=False)
-    C.score_deciles(dec, out / "oos_score_deciles.png", test_events, f"signs up to {TRAIN_END}")
     print(perf.round(4).to_string(index=False))
     print(dec.round(4).to_string(index=False))
     win = A.oos_windows(m, roll, train_end, preds)      # development, test and the rolling windows, same rows each
     cap = A.capture_vs_mark(win)                         # watchlists: scorecard against the mark alone
     cap.to_csv(out / "oos_capture.csv", index=False)
-    C.capture_gap(cap, out / "oos_capture_gap.png")
     print(cap[cap["share"].isin([0.05, 0.10, 0.20, 0.30])].round(4).to_string(index=False))
     bm = A.benchmark_comparison(win)
     bm.to_csv(out / "oos_benchmarks.csv", index=False)
@@ -170,16 +163,14 @@ def main(cached: bool = False):
     print(ae.round(3).to_string(index=False))
     dis = A.list_disagreement(win)
     dis.to_csv(out / "oos_list_disagreement.csv", index=False)
-    C.list_disagreement(dis, bm, out / "oos_list_disagreement.png")
     print(dis.round(4).to_string(index=False))
     rb = A.ranks_by_outcome(m, train_end, test_qs)      # incl. the exits the test leaves unlabelled
     rb.to_csv(out / "oos_ranks_by_outcome.csv", index=False)
     print(rb.round(3).to_string(index=False))
 
     print("Robustness ...")
-    rs, rc = A.robustness(m, fit_end, train_end, test_qs)
+    rs = A.robustness(m, fit_end, train_end, test_qs)
     rs.to_csv(out / "robustness_summary.csv", index=False)
-    rc.to_csv(out / "robustness_coefficients.csv", index=False)
     print(rs.round(4).to_string(index=False))
     cc = A.caps_comparison(m, train_end, test_qs)       # the scorecard with and without the caps
     cc.to_csv(out / "caps_comparison.csv", index=False)

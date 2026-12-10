@@ -2,8 +2,8 @@
 Tests for the early-warning scorecard (src/9_prediction): the borrower-quarter panel (same-loan price
 changes, credit events within two quarters: non-accrual, with term changes counted beside them,
 unlabelled exits in four buckets, sample rules), term changes and loan exits (credit_events.py), filing dates, and
-the estimation helpers (clustered standard errors, no look-ahead, equal-weighted ranking, deciles,
-realized against predicted) and the merge of names that are one company.
+the estimation helpers (clustered standard errors, no look-ahead, deciles, realized against
+predicted) and the merge of names that are one company.
 """
 
 import sys
@@ -27,7 +27,6 @@ import evaluation as EV
 import features as FT
 import frames as FR
 import models.logit as LG
-import models.ranking as RK
 import panel as MP
 import targets as TG
 
@@ -477,31 +476,6 @@ class TestFit(unittest.TestCase):
         p = EV.rolling_predictions(self._frame(5), ["x"])
         self.assertTrue((p["train_last_q"] <= p["qsort"] - CFG.HORIZON).all())     # windows closed by q
         self.assertEqual(p["qsort"].min(), CFG.HORIZON + CFG.MIN_TRAIN_QUARTERS)
-
-    def test_equal_weight_score(self):
-        # Lower mark, larger fall and a PIK switch each raise the rank; ranks are taken within the quarter.
-        d = pd.DataFrame({"qsort": [1, 1, 1, 2, 2], "price": [0.6, 0.9, 1.0, 0.99, 1.0],
-                          "fall_1q": [0.10, 0.02, 0.0, 0.0, 0.01], "pik_switch": [1, 0, 0, 0, 0]})
-        s = RK.equal_weight_score(d, ["price", "fall_1q", "pik_switch"])
-        self.assertAlmostEqual(s[0], 1.0)                          # riskiest on all three signs
-        self.assertGreater(s[1], s[2])
-        self.assertAlmostEqual(s[3], s[4])                         # one sign each, PIK tied
-
-    def test_equal_z_score(self):
-        # Standardized within the quarter, so unlike the ranks the size of a value counts: a rare PIK
-        # switch and a mark at the cap outweigh a small slip near par.
-        d = pd.DataFrame({"qsort": [1] * 6 + [2] * 2, "price": [0.5, 0.98, 1.0, 1.0, 1.0, 1.0, 0.9, 1.0],
-                          "pik_switch": [0, 0, 1, 0, 0, 0, 0, 0]})
-        s = RK.equal_z_score(d, ["price", "pik_switch"])
-        self.assertAlmostEqual(s[[0, 1, 2, 3, 4, 5]].mean(), 0.0)        # z-scores average to 0 in the quarter
-        self.assertGreater(s[0], s[1])                                  # a mark of 50 (capped at 70) beats 98
-        self.assertGreater(s[2], s[1])                                  # a PIK switch beats a slip to 98
-        self.assertAlmostEqual(s[6], -s[7])                             # quarter 2 standardized on its own
-        # Rows 0, 1, 3 differ only in the mark (50, 98, par). Ranks give the slip to 98 most of what
-        # the mark of 50 gets; the z-scores give it a small part.
-        r = RK.equal_weight_score(d, ["price", "pik_switch"])
-        self.assertGreater((r[1] - r[3]) / (r[0] - r[3]), 0.5)
-        self.assertLess((s[1] - s[3]) / (s[0] - s[3]), 0.2)
 
     def test_list_disagreement_groups_partition(self):
         # Every row is on both lists, one, or neither; the groups add back to the rows and events.

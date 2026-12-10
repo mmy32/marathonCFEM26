@@ -87,8 +87,8 @@ python scripts/check_look_ahead.py     # look-ahead check (section 6), about 8 m
   later and one at t + 2 two filings later, so the scorecard warns one to two filings ahead.
 - **Two quarters is the primary, short-horizon specification,** the short end of the sponsor's
   two to four. Every stage scores one quarter of borrowers, so every scored window is two quarters
-  long. Three- and four-quarter windows were run once, outside the repo, with the scorecard
-  unchanged (section 4, "Longer horizons"). At four quarters the latest testable signals are
+  long. Three- and four-quarter windows, with the scorecard unchanged, are run by
+  `scripts/run_horizons.py` (section 4, "Longer horizons"). At four quarters the latest testable signals are
   2025Q2; recent quarters can be tested once 2026Q3 and 2026Q4 are loaded.
 - **No look-ahead in the data pipeline** (`scripts/check_look_ahead.py`, section 6): the panel
   rebuilt from data cut after 2025Q2 or 2025Q4 (the end of development and the test quarter)
@@ -128,7 +128,7 @@ have a credit event within two quarters, from 1.2% to 2.0% by quarter.
 - **No label:** the 5,395 that left the books without an event are split into the four exit
   buckets in section 2.
 
-**Marks fall for a year before non-accrual** (`event_profile.csv`, `event_profile.png`).
+**Marks fall for a year before non-accrual** (`event_profile.csv`).
 Borrowers that enter non-accrual are marked at a median of 96 four quarters before, 92 two
 quarters before, 85 the quarter before and 71 in the quarter itself. Borrowers with no event stay
 at 99 to 100. A PIK switch usually comes earlier: 900 of the 1,122 labelled borrower-quarters with
@@ -297,8 +297,7 @@ non-accrual alone.
 
 **Each sign alone** (`event_rates_by_bucket.csv`, `event_rate_by_predictor.png`): the event rate
 within two quarters by bucket of each sign, the four kept and the three dropped, with
-borrower-resampled 95% intervals. `predictor_summary.csv` gives each candidate's spread (missing
-share, mean, 10th, 50th and 90th percentiles) on the labelled rows, overall and by outcome.
+borrower-resampled 95% intervals.
 
 **Interactions were tested and left out** (rerun on 2026-12-03 for this outcome). Each of the six
 pairwise interactions of the four signs was added to the scorecard and judged by the same rule on
@@ -315,7 +314,7 @@ after. Nor does it bring the predicted level closer to the realized one: realize
 moves from 0.99 to 0.98 on the development quarters and from 1.03 to 1.05 in 2025Q3-Q4 (half-life
 2).
 
-**The fitted scorecard** (`coefficients.csv`, spec "scorecard"; `odds_ratios.png`). This fit
+**The fitted scorecard** (`coefficients.csv`, spec "scorecard"). This fit
 uses all 45,365 labelled borrower-quarters with outcomes through 2026Q2 (7,712 borrowers, 776
 events). Coefficients are per point of par (0.01 of the mark), so they read directly off a
 schedule. The CSV reports them per 10 points (the mark) and per 5 points (the two falls); divide
@@ -338,7 +337,7 @@ lower (1.138 / 0.1018). At par with no other sign, the chance of an event is abo
 30-second table rounds these. The three-sign model without the past-year PIK switch is the
 robustness row of that name: test ROC-AUC 0.838.
 
-**Multicollinearity** (`predictor_correlations.csv`, `predictor_correlations.png`). On the same
+**Multicollinearity** (`predictor_correlations.csv`). On the same
 rows, capped as in the fit, no VIF exceeds 1.75 (mark 1.71, fall this quarter 1.28, fall over the
 past year 1.75, past-year PIK switch 1.03); the strongest correlation is the mark with the fall
 over the past year (-0.62), then the two falls (+0.43) and the mark with the fall this quarter
@@ -347,7 +346,7 @@ other signs, not its precision: its standard error stays at 0.009-0.010 per poin
 while its coefficient is 0.077 in the baseline, 0.046 once the fall over the past year is added
 (that window contains this quarter's fall) and 0.056 in the scorecard.
 
-## 4. Out-of-sample performance (`oos_performance.csv`, `oos_score_deciles.png`)
+## 4. Out-of-sample performance (`oos_performance.csv`, `oos_deciles.csv`)
 
 Fitted once on outcomes through 2025Q4 (signals up to 2025Q2, 35,142 rows, 586 events); tested
 on the 5,162 borrowers accruing in 2025Q4, of which 87 entered non-accrual in 2026Q1-Q2.
@@ -411,8 +410,7 @@ decile, for the scorecard and the mark alone.
   [-0.008, 0.014] above it. Its gain is clear in PR-AUC (+0.050 [0.015, 0.110]: the events it
   ranks high sit nearer the top), on the five development quarters (+0.021 [0.006, 0.039]) and
   over all seven quarters (+0.018 [0.005, 0.032]).
-- **Watch lists against the mark alone** (`oos_capture.csv`, `oos_list_disagreement.csv`; charts
-  `oos_capture_gap.png` and `oos_list_disagreement.png`): on the
+- **Watch lists against the mark alone** (`oos_capture.csv`, `oos_list_disagreement.csv`): on the
   riskiest 20% the scorecard catches 69 events against 67 on the test and 282 against 273 on the
   development quarters. The two 20% lists share 827 of their 1,032 names in the test. Where they
   differ, the scorecard's own picks have more events, but in one quarter too few to tell: 3
@@ -426,7 +424,7 @@ decile, for the scorecard and the mark alone.
   in its riskiest tenth.
 - **No overfitting:** ROC-AUC is 0.832 on the rows the test model was fitted on and 0.845 on the
   test, and 0.78 to 0.84 in each of seven quarters scored one at a time, each by a model refitted
-  on the windows closed by then (`rolling_by_quarter.csv`, `rolling_auc_by_quarter.png`).
+  on the windows closed by then (`rolling_by_quarter.csv`).
 - **Calibration moves around without a trend:** in those seven quarters realized ÷ predicted runs
   from 0.88 (2025Q1) to 1.20 (2025Q3, [1.00, 1.40]); it is 0.89 [0.71, 1.05] in the test quarter
   (`rolling_by_quarter.csv`). Weighting recent quarters more does not help (section 3).
@@ -434,7 +432,7 @@ decile, for the scorecard and the mark alone.
   intervals, is in `oos_capture.csv`. In the test quarter the riskiest 5% catch 54% [42, 64]
   against 53% [41, 63] (+1.1 points [-3.9, 5.9]), the riskiest 10% 70% [60, 78] against 68% [57,
   78] (+2.3 [-4.1, 8.7]) and the riskiest 20% 79% [70, 87] against 77% [67, 85] (+2.3 [-2.3,
-  7.1]). `oos_score_deciles.png` sets the two side by side by score decile.
+  7.1]). `oos_deciles.csv` has the two by score decile.
 
 **Every borrower of the test quarter, labelled or not** (`oos_ranks_by_outcome.csv`). The test
 scores the 5,162 labelled borrowers, 88% of the 5,838 accruing in 2025Q4. Ranking all of them:
@@ -451,8 +449,7 @@ scores the 5,162 labelled borrowers, 88% of the 5,838 accruing in 2025Q4. Rankin
 - **Unresolved exits rank between repaid and impaired,** as a mix of the two would.
 - **Impaired exits are found because their marks are low** (weakness 5).
 
-**Robustness** (`robustness_summary.csv`; each variant's coefficients in
-`robustness_coefficients.csv`). Other signs: test ROC-AUC 0.838 to 0.852 across variants (0.838
+**Robustness** (`robustness_summary.csv`). Other signs: test ROC-AUC 0.838 to 0.852 across variants (0.838
 without the past-year PIK switch or with the market-adjusted mark, 0.852 with borrower size
 added), and 0.87 on the 30 events among borrowers with 2+ lender families. Other outcomes,
 labelled as such, with the same signs refitted on each: first-ever non-accrual 0.844 on 79 events; non-accrual entered by a lender that reported the
@@ -460,9 +457,10 @@ borrower accruing at t 0.844 on 86; non-accrual or a lender's concession (the ou
 2026-11-16 to 2026-12-03) 0.748 on 283 events, or 0.753 with the five signs the rule kept for it;
 non-accrual or any of the five term changes 0.580 on 808 events.
 
-**Longer horizons: three and four quarters** (run once on 2026-12-06, outside the repo; scripts,
-tables and logs in `ORIE 5220/miscellaneous/horizon_check_2026-12-06/`; the final report's
-Section 7.8 and Table A7). The scorecard was refitted, with the same four signs and caps, to
+**Longer horizons: three and four quarters** (`scripts/run_horizons.py`, tables in
+`outputs/model/horizons/`: `benchmarks_by_horizon.csv`, `auc_by_event_timing.csv`,
+`two_quarter_card_on_longer_outcomes.csv`, `sign_rule_by_horizon.csv`, `event_counts_by_horizon.csv`;
+the final report's Section 7.8 and Table A7). The scorecard was refitted, with the same four signs and caps, to
 non-accrual within 3 and within 4 quarters (`config.HORIZON` = 3 or 4). Each quarter is scored by a
 fit on the windows closed by then and compared with the mark alone, fitted the same way. Signs and
 sample are identical at every horizon, and the outcomes nest. Only 2024Q4-2025Q2 can be scored by
@@ -668,7 +666,7 @@ Further limitations:
   2023Q1: signals of 2023Q2-Q4 see one or two earlier quarters, not three. Every fit includes
   these quarters.
 - **Longer horizons rest on few quarters:** the scorecard is fitted and tested at two quarters.
-  Three- and four-quarter windows were run once, outside the repo (section 4, "Longer horizons"):
+  At three- and four-quarter windows (section 4, "Longer horizons"):
   the ranking holds, but on only 5 and 3 scored quarters, and a full year ahead the scorecard adds
   nothing to the mark.
 - **Losses at exit are not in the outcome:** a loan sold or written off leaves the schedule
@@ -721,9 +719,12 @@ Code in `src/9_prediction/`, one job per file: `config.py` (constants), `feature
 `FEATURES` registry of units, caps and buckets), `targets.py` (the outcomes: credit event, exits,
 restructurings), `credit_events.py` (term changes and loan exits), `panel.py` (joins them, sample
 rules, event and exit counts), `specs.py` (which signs go in which model), `frames.py` (the rows a
-model sees), `models/` (one file per kind of model: `logit.py`, and `ranking.py`, equal-weighted
-rankings that `run_model.py` does not run), `evaluation.py` (time splits and metrics),
-`analysis.py` (tables) and `plots.py`. Outputs in `outputs/model/`.
+model sees), `models/logit.py` (the logistic regression), `evaluation.py` (time splits and
+metrics), `analysis.py` (tables) and `plots.py` (the final report's chart of the event rate by
+variable). Outputs in `outputs/model/`; the final presentation's charts, the appendix's odds
+ratios included, are drawn from them by `scripts/run_presentation_charts.py`.
+`scripts/run_horizons.py` refits the scorecard at 3- and 4-quarter windows (it sets
+`config.HORIZON` in a separate process for each) and writes `outputs/model/horizons/`.
 
 - **Unit:** a borrower in a quarter, every BDC's loans pooled. Kept if it is not a CLO vehicle,
   has a mark on at least half its par, holds $1m+ of debt, and its loans were priced the quarter
