@@ -1,18 +1,20 @@
 # Cornell x Marathon Capstone: Early Warning Signals in Private Credit
 
 This repo builds a loan-level dataset of what BDCs (business development companies) hold, read
-from the schedules of investments in their SEC 10-K and 10-Q filings, 2023Q1 to 2026Q2. It uses
-the dataset for two things:
+from the schedules of investments in their SEC 10-K and 10-Q filings, 2023Q1 to 2026Q2, and draws
+from it every chart and table in the project's three final deliverables (December 2026): the final
+report, the final presentation (with its appendix) and the poster.
 
-- **The midterm deck** (*Examining Early Warning Signals in Private Credit*, 5 Nov 2026): BDC
-  growth, a BDC loan index against the CDLI, borrower warning signs (crowding, disagreement on
-  value, PIK), each BDC's exposure to flagged borrowers, and case studies.
-- **The early-warning scorecard** (after the midterm): ranks borrowers by the chance of a credit
+- **The background** (the report's sections 1-6): BDC growth, a BDC loan index against the CDLI,
+  borrower warning signals (lender valuations, PIK history, crowding, disagreement on value) and
+  each BDC's exposure to flagged borrowers.
+- **The early-warning model** (the subject of all three): ranks borrowers by the chance of a credit
   event within the next two quarters (a BDC puts the borrower's debt on non-accrual), from four
   signs (a low mark, a fall this quarter and over the past year, a switch to paying interest in
-  kind in the three quarters before). A markdown is only ever an input, never the outcome, and a
-  lender's concession (a switch to paying interest in kind, a debt-for-equity swap, a write-down)
-  is counted beside the outcome, not in it. Start with [docs/14](docs/14_early_warning_model.md).
+  kind in the three quarters before), tests it out of sample, ranks the Q2 2026 watch list and
+  follows eight case studies. A markdown is only ever an input, never the outcome, and a lender's
+  concession (a switch to paying interest in kind, a debt-for-equity swap, a write-down) is
+  counted beside the outcome, not in it. Start with [docs/14](docs/14_early_warning_model.md).
 
 All analysis reads one file: `data/final_dataset/FINAL_DATASET.csv`.
 
@@ -31,6 +33,8 @@ input files table below) at their paths. `run_model.py` stops without
 
 ```
 python scripts/run_model.py                                 # early-warning scorecard (docs/14), about 15 minutes
+python scripts/run_horizons.py                              # the scorecard at 3- and 4-quarter windows, about
+                                                            # 20 minutes; needs the model run
 python scripts/run_risk_monitor.py                          # warning signs and BDC exposure, about 3 minutes
 python scripts/run_distress_event_study.py                  # case studies, about 3 minutes
 python src/2_index_construction/index_construction.py       # loan index vs CDLI
@@ -38,8 +42,9 @@ python scripts/run_company_list.py --check                  # ranked list with e
                                                             # model, risk monitor and index runs (without --check: 3 minutes, needs none)
 python src/1_data_processing/bdc_growth.py                  # BDC growth
 python src/1_data_processing/dataset_overview.py            # dataset summary
-python scripts/run_presentation_charts.py                   # the final presentation's charts, about 10 seconds; needs
-                                                            # the model, case-study and ranked-list runs
+python scripts/run_presentation_charts.py                   # the presentation's and the poster's charts (most also in
+                                                            # the report), about 10 seconds; needs the model,
+                                                            # case-study, ranked-list and index runs
 ```
 
 `plot_data_coverage.py` (filing coverage) also needs `cache/all_metadata.csv` and
@@ -59,7 +64,7 @@ python scripts/run_presentation_charts.py                   # the final presenta
 ├── scripts/                       run_*.py entry points
 ├── tests/                         unit tests
 ├── docs/                          one write-up per stage
-├── outputs/                       the tables and charts behind the deck and the model
+├── outputs/                       every chart and table in the report, presentation and poster
 ├── data/, cache/                  datasets and SEC downloads (not committed)
 └── requirements.txt               exact pins: outputs reproduce byte for byte
 ```
@@ -69,34 +74,31 @@ python scripts/run_presentation_charts.py                   # the final presenta
 
 ## Where each result comes from
 
-| Midterm slides | Script | Output in `outputs/` |
-|---|---|---|
-| 3-4 BDC growth | `src/1_data_processing/bdc_growth.py` | `eda_plots/private_credit_growth.png`, `bdc_growth.png`, each with its `.csv` |
-| 6 Filings collected and kept | `src/1_data_processing/plot_data_coverage.py` | `index_construction_plots/filings_by_type.png`, `parsing_coverage.png`, `par_retention.csv` |
-| 7 Dataset summary | `src/1_data_processing/dataset_overview.py` | `eda_plots/dataset_overview.png`, `dataset_overview.csv`, `dataset_overview_sectors.csv` |
-| 8 Index vs CDLI | `src/2_index_construction/index_construction.py` | `index_construction_plots/index_vs_cdli_panels.png`, `index_vs_cdli_stats.csv`, `index_vs_cdli_returns.csv` |
-| 9-10, 13, 24 Case studies | `scripts/run_distress_event_study.py` | `risk_monitor/distress/case_studies/` |
-| 11-15 Warning signs, BDC exposure | `scripts/run_risk_monitor.py` | `risk_monitor/signals/` |
-| Early-warning model | `scripts/run_model.py` | `model/` |
-| Final presentation: ranked list with each company once, and the check on duplicate names | `scripts/run_company_list.py --check` | `model/scorecard_2026Q2_companies.csv`, `duplicate_check.csv` |
+Paths are in `outputs/` unless they start with `data/`. The report and the slides give no file paths.
 
-Not produced by code: slide 2 (the Federal Reserve's chart), slide 7's "~96% private" (a separate
-LLM check) and slide 24's news sources. On slide 6, "2,021 read" is the parsed-filings total
-that `plot_data_coverage.py` prints.
+The final report, by section:
 
-The final report's figures, by section (the report itself gives no file paths):
+| Section | Figures | Tables and numbers | Script |
+|---|---|---|---|
+| 1 Introduction | `eda_plots/private_credit_growth.png` | `eda_plots/private_credit_growth.csv`, `bdc_growth.csv` | `src/1_data_processing/bdc_growth.py` |
+| 2 Problem Statement | | Blackstone Private Credit Fund's Medallia loan, Q1 2025: `data/final_dataset/FINAL_DATASET.csv` | |
+| 3 Data Pipeline | `index_construction_plots/filings_by_type.png`, `parsing_coverage.png` | 2,021 filings parsed: printed by the script; 1,986 filings, 196 BDCs, 502,299 rows: `eda_plots/dataset_overview.csv` | `src/1_data_processing/plot_data_coverage.py`, `dataset_overview.py` |
+| 4 Exploratory Data Analysis | `eda_plots/bdc_growth.png`, `dataset_overview.png` | `eda_plots/bdc_growth.csv`, `dataset_overview.csv`, `dataset_overview_sectors.csv` | `src/1_data_processing/bdc_growth.py`, `dataset_overview.py` |
+| 5 Index Construction and Results | `index_construction_plots/index_vs_cdli_panels.png` | `index_construction_plots/index_vs_cdli_stats.csv` | `src/2_index_construction/index_construction.py` |
+| 6 Warning Signals | `final_presentation/event_profile.png`, `pik_by_mark.png`; `risk_monitor/signals/warning_pik.png`, `warning_crowding.png`, `warning_disagreement.png`, `bdc_exposure.png` | `model/event_profile.csv`, `pik_switch_hypotheses.csv`, `restructuring_events.csv`, `restructuring_vs_nonaccrual.csv`; the CSVs in `risk_monitor/signals/` | `scripts/run_model.py`, `run_risk_monitor.py`, `run_presentation_charts.py` |
+| 7.1-7.3 Target, variables, logistic regression | | `model/outcome_breakdown.csv`, `exits_unlabelled.csv`, `sign_selection.csv`, `coefficients.csv` | `scripts/run_model.py` |
+| 7.4-7.7 Out-of-sample test, calibration, robustness | `final_presentation/test_design.png`, `riskiest_tenth.png`, `gain_by_quarter.png` | `model/event_counts.csv`, `filing_lags.csv`, `look_ahead_check.csv`, `oos_performance.csv`, `oos_deciles.csv`, `oos_benchmarks.csv`, `oos_capture.csv`, `rolling_by_quarter.csv`, `robustness_summary.csv` | `scripts/run_model.py`, `check_look_ahead.py`, `run_presentation_charts.py` |
+| 7.8 Longer horizons | | `model/horizons/benchmarks_by_horizon.csv`, `event_counts_by_horizon.csv`, `two_quarter_card_on_longer_outcomes.csv`, `sign_rule_by_horizon.csv` | `scripts/run_horizons.py` |
+| 7.9 Q2 2026 watch list | `final_presentation/sectors.png` | `model/scorecard_2026Q2_companies.csv` | `scripts/run_company_list.py`, `run_presentation_charts.py` |
+| 8 Case Studies | `final_presentation/medallia.png`, `athletico.png`, `first_brands.png`, `premier_imaging.png` | `model/case_study_ranks.csv`, `oos_list_disagreement.csv`; `risk_monitor/distress/case_studies/`; Computer Data Source: `data/model/oos_predictions.csv`, `model_panel.csv` | `scripts/run_distress_event_study.py`, `run_model.py`, `run_presentation_charts.py` |
+| 9 Implications and Limitations | | `model/scorecard_2026Q2_companies.csv`, `rolling_by_quarter.csv` | |
+| Appendix A | `model/event_rate_by_predictor.png` | `model/sample_waterfall.csv`, `event_counts.csv`, `predictor_correlations.csv`, `rolling_by_quarter.csv`, `oos_deciles.csv`, `oos_auc_by_event.csv`, `restructuring_events.csv`, `exits_unlabelled.csv`, `oos_ranks_by_outcome.csv`, `robustness_summary.csv`, `caps_comparison.csv`, `duplicate_check.csv`; the four-quarter timing table: `model/horizons/auc_by_event_timing.csv` | `scripts/run_model.py`, `run_company_list.py --check`, `run_horizons.py` |
+| Appendix B | `risk_monitor/distress/case_studies/webpt_marks.png`, `bvi_medical_marks.png`, `logrhythm_marks.png` | each case's `_lenders.csv` there | `scripts/run_distress_event_study.py` |
 
-| Final report section | Figures in `outputs/` | Script |
-|---|---|---|
-| Introduction | `eda_plots/private_credit_growth.png` | `src/1_data_processing/bdc_growth.py` |
-| Data Pipeline | `index_construction_plots/filings_by_type.png`, `parsing_coverage.png` | `src/1_data_processing/plot_data_coverage.py` |
-| Exploratory Data Analysis | `eda_plots/bdc_growth.png`, `dataset_overview.png` | `src/1_data_processing/bdc_growth.py`, `dataset_overview.py` |
-| Index Construction and Results | `index_construction_plots/index_vs_cdli_panels.png` | `src/2_index_construction/index_construction.py` |
-| Warning Signs | `risk_monitor/signals/warning_crowding.png`, `warning_disagreement.png`, `warning_pik.png`, `bdc_exposure.png` | `scripts/run_risk_monitor.py` |
-| Early-Warning Scorecard | `model/event_profile.png`, `event_rate_by_predictor.png`, `odds_ratios.png`, `oos_score_deciles.png`, `rolling_auc_by_quarter.png` | `scripts/run_model.py` |
-| Case Studies | `risk_monitor/distress/case_studies/medallia_marks.png`, `first_brands_group_marks.png`, `webpt_marks.png` | `scripts/run_distress_event_study.py` |
-| Appendix A | `model/predictor_correlations.png`, `oos_capture_gap.png`, `oos_list_disagreement.png` | `scripts/run_model.py` |
-| Appendix B (four more cases) | `risk_monitor/distress/case_studies/athletico_management_marks.png`, `bvi_medical_marks.png`, `logrhythm_marks.png`, `premier_imaging_marks.png` | `scripts/run_distress_event_study.py` |
+The figures under `final_presentation/` are the presentation's charts, used in the report as well.
+Not from the filings: the private-credit totals of the Alternative Credit Council and the Federal
+Reserve, typed into `bdc_growth.py` with their sources, and the case studies' news (Medallia's
+announcements, First Brands' bankruptcy).
 
 | Poster | Script | Output in `outputs/` |
 |---|---|---|
@@ -110,7 +112,8 @@ The final report's figures, by section (the report itself gives no file paths):
 | Results table | `scripts/run_model.py` | `model/oos_benchmarks.csv`, `oos_capture.csv`, `oos_auc_by_event.csv`, `rolling_by_quarter.csv` |
 
 `scripts/run_presentation_charts.py` draws every chart in the final presentation (18 slides shown as 40
-steps; most topics take two or three steps that highlight one part at a time):
+steps, where most topics take two or three steps that highlight one part at a time, then a thank-you
+page and a five-slide appendix: 47 pages in the PDF):
 
 | Final presentation pages (one per step) | Chart in `outputs/final_presentation/` | Drawn from these files in `outputs/` |
 |---|---|---|
@@ -125,16 +128,21 @@ steps; most topics take two or three steps that highlight one part at a time):
 | 31-33 Limitation: First Brands | `first_brands.png` | `risk_monitor/distress/case_studies/first_brands_group_quarterly.csv`, `model/case_study_ranks.csv` |
 | 35 2026Q2 watch list by sector | `sectors.png` | `model/scorecard_2026Q2_companies.csv` |
 | 36-37 Case study: Premier Imaging | `premier_imaging.png` | `risk_monitor/distress/case_studies/premier_imaging_quarterly.csv`, `model/case_study_ranks.csv` |
+| 43 Appendix: our data against the CDLI | `index_vs_cdli.png` | `index_construction_plots/index_vs_cdli_returns.csv` |
+| 45 Appendix: logistic regression summary | `odds_ratios.png` | `model/coefficients.csv` |
 
 Slides without a chart: slides 9-11's loan row is Blackstone Private Credit Fund's Medallia loan in
-its Q1 2025 10-Q (`data/final_dataset/`), and their 1,986 filings from 196 BDCs follow the midterm
-(slides 6-7 above). Slides 20-21's
+its Q1 2025 10-Q (`data/final_dataset/`), and their 1,986 filings from 196 BDCs are in
+`eda_plots/dataset_overview.csv`. Slides 20-21's
 logistic regression example is Medallia's Q1 2025 row in `model/case_study_ranks.csv`, and its
 11-point comparison comes from `model/coefficients.csv`. Slides 25-27's Computer Data Source
 quarters and ranks, and slide 33's count of missed non-accruals, come from `data/model/oos_predictions.csv`,
 `data/model/model_panel.csv` and `data/final_dataset/FINAL_DATASET.csv`. Slide 34's top ten (with this quarter's fall) and
-slides 38-40's figures come from `model/scorecard_2026Q2_companies.csv`. The 0.95 correlation with
-the CDLI in the speaker notes is in `index_construction_plots/index_vs_cdli_stats.csv`.
+slides 38-40's figures come from `model/scorecard_2026Q2_companies.csv`. In the appendix, page 43's
+0.95 correlation with the CDLI is in `index_construction_plots/index_vs_cdli_stats.csv` and its
+counts in `eda_plots/dataset_overview.csv`; page 45's table is `model/coefficients.csv`; page 46's
+correlations and VIFs are `model/predictor_correlations.csv`; page 47's seven ranks are in
+`model/case_study_ranks.csv`.
 
 The poster's and the presentation's charts are drawn in Arial at the size they are placed (the
 slides' at twice that resolution), so they are inserted at 100%; the scripts' docstrings give the
@@ -204,8 +212,9 @@ python tests/test_nonaccrual_bdc_type.py
 
 ## Archive
 
-The repo keeps only current work. Earlier analyses, outputs, charts and fuller versions of these
-docs are in `ORIE 5220/miscellaneous/` (files moved out on 2026-10-24 are in `../just in case/`).
-Each archive's `MOVES.txt` lists, by date, where every file came from and why it moved. The git
+The repo keeps only the code and outputs behind the final deliverables and the dataset they rest
+on. Earlier analyses, outputs, charts and fuller versions of these docs are in
+`ORIE 5220/miscellaneous/` (files moved out on 2026-10-24 are in `../just in case/`). Each
+archive's `MOVES.txt` lists, by date, where every file came from and why it moved. The git
 history has every earlier version, including the model's earlier outcomes and estimators;
 [docs/14](docs/14_early_warning_model.md) lists the choices made after the test had been seen.

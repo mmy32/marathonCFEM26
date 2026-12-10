@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Case studies: the quarterly signal path, lender detail and lender-marks chart for each borrower
-in data/reference/case_studies.csv. Reads FINAL_DATASET.csv; writes case_studies/ to
+"""Case studies: the quarterly signal path and lender detail for each borrower in
+data/reference/case_studies.csv, the lender-marks chart of the three the final report shows that way
+(charts.REPORT_CASES; scripts/run_presentation_charts.py draws the others from the quarterly paths)
+and Medallia's chart for the poster. Reads FINAL_DATASET.csv; writes case_studies/ to
 outputs/risk_monitor/distress/. About 3 minutes."""
 from __future__ import annotations
 
@@ -21,19 +23,20 @@ warnings.filterwarnings("ignore")
 
 
 def write_case_studies(b, rows, case_dir):
-    """Quarterly path and lender detail for each borrower in data/reference/case_studies.csv."""
+    """Quarterly path and lender detail for each borrower in data/reference/case_studies.csv, and its
+    charts (see the module docstring)."""
     import pandas as pd
     cases = pd.read_csv(REFERENCE_DIR / "case_studies.csv")
     idx = pd.read_csv(UNIVERSE_DIR / "BDC_filings_2001_present.csv", dtype=str, usecols=["CIK", "Company", "Date"])
     bdc_names = idx.assign(cik=idx["CIK"].astype(int)).sort_values("Date").groupby("cik")["Company"].last().to_dict()
     quarterly, lenders = D.case_study_tables(b, rows, cases["borrower"], bdc_names)
     case_dir.mkdir(parents=True, exist_ok=True)
-    cases.to_csv(case_dir / "case_studies.csv", index=False)
     for name in cases["borrower"]:
         slug = name.strip().lower().replace(" ", "_")
         quarterly[quarterly["borrower"] == name.upper()].to_csv(case_dir / f"{slug}_quarterly.csv", index=False)
         lenders[lenders["borrower"] == name.upper()].to_csv(case_dir / f"{slug}_lenders.csv", index=False)
-        charts.case_marks(lenders, name, case_dir / f"{slug}_marks.png")
+        if name.upper() in charts.REPORT_CASES:
+            charts.case_marks(lenders, name, case_dir / f"{slug}_marks.png")
         if name.upper() in charts.POSTER_CASES:     # also at the size it is placed on the poster
             charts.case_marks_poster(lenders, name, case_dir / f"{slug}_marks_poster.png")
     print(f"  case studies: {len(cases)} borrowers -> {case_dir}")
