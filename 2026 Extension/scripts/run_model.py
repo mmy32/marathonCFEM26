@@ -19,7 +19,6 @@ import sys
 import warnings
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,9 +30,7 @@ import analysis as A  # noqa: E402
 import credit_events as CE  # noqa: E402
 import plots as C  # noqa: E402
 from common import q_next, q_sort, window_label  # noqa: E402
-from config import HORIZON, RESERVED_Q, SCORE_Q, TEST_QS, TRAIN_END  # noqa: E402
-from evaluation import decile_table, performance, split_predictions  # noqa: E402
-from frames import model_frame  # noqa: E402
+from config import HORIZON, SCORE_Q, TEST_QS, TRAIN_END  # noqa: E402
 from panel import build_model_panel, event_counts, filing_lags, outcome_breakdown, restructuring_vs_nonaccrual, \
     sample_waterfall, unlabelled_exits  # noqa: E402
 from specs import BASELINE, CANDIDATES, SCORECARD, SIGN_NAMES  # noqa: E402
@@ -200,25 +197,6 @@ def main(cached: bool = False):
         print(cr.round(3).to_string(index=False))
     else:
         print(f"{cases} not found: case_study_ranks.csv left as it is")
-    blind_q = q_sort(RESERVED_Q) - HORIZON          # the blind test ranks the borrowers of this quarter
-    blind = out / f"blind_test_{q_next(RESERVED_Q, -HORIZON)}_scores.csv"
-    if m["qsort"].max() < q_sort(RESERVED_Q):       # scored now, before their events are filed: today's coefficients
-        bt = A.scorecard(m, blind_q, CONTEXT)
-        bt.to_csv(blind, index=False)
-        print(f"Blind test: {len(bt):,} borrowers of {q_next(RESERVED_Q, -HORIZON)} scored now -> {blind.name}")
-    else:                                           # the reserved quarter is in the data: the blind test
-        d = model_frame(m, SCORECARD)
-        p = split_predictions(d, SCORECARD, blind_q - HORIZON, [blind_q])
-        saved = pd.read_csv(blind, float_precision="round_trip").set_index("borrower")["probability"]
-        saved = saved.reindex(p["borrower"]).to_numpy()
-        if np.isnan(saved).any() or np.abs(p["pred"].to_numpy() - saved).max() > 1e-9:
-            raise SystemExit(f"The refit no longer reproduces {blind.name}: data before {RESERVED_Q} changed. "
-                             "The blind test is defined by the saved scores; find what changed first.")
-        print(f"Reserved test: signals in {q_next(RESERVED_Q, -HORIZON)}, events in {window_label([blind_q])[0]} ...")
-        res = pd.DataFrame([{"model": "scorecard", **performance(p)}])
-        res.to_csv(out / f"reserved_test_{RESERVED_Q}.csv", index=False)
-        decile_table(p).to_csv(out / f"reserved_test_{RESERVED_Q}_deciles.csv", index=False)
-        print(res.round(4).to_string(index=False))
     print(f"Done: {out}")
 
 

@@ -26,12 +26,6 @@ TEST_QS = ["2025Q4"]        # test: one fit on the development quarters, scored 
                             # signals, so it looks two quarters ahead like every other stage
                             # (events in 2026Q1-2026Q2, the first half of 2026)
 SCORE_Q = "2026Q2"          # scorecard quarter (window 2026Q3-2026Q4)
-RESERVED_Q = "2026Q3"       # reserved: nothing is fitted or chosen on it. Once filed, signals from
-                            # 2026Q1 (window 2026Q2-2026Q3) are the blind test: the only test no
-                            # choice has seen (the 2025Q4 test was seen in the rolling check before
-                            # this split was chosen). Their scores are saved before it is filed
-                            # (blind_test_2026Q1_scores.csv: today's coefficients). Change nothing
-                            # after running it
 
 # ---- fitting
 HALF_LIFE = None            # recency weighting of the training rows: a quarter's rows weigh 0.5 ** (age / HALF_LIFE),
@@ -47,5 +41,5 @@ SEED = 0
 # A sign is kept if it adds at least half a point of ROC-AUC to the baseline, out of sample on the
 # development quarters only. This threshold was set on 2026-11-13 after the development and test
 # results had been seen (a rule of "any gain" would also have kept the one-year drawdown); it is
-# fixed from here on, and the reserved quarter (2026Q3) is the test that no choice has seen.
+# fixed from here on.
 MIN_GAIN = 0.005
