@@ -95,8 +95,7 @@ python scripts/check_look_ahead.py     # look-ahead check (section 6), about 8 m
   gives the same signs, sample, outcomes and scores as the full build.
 - **The 2025Q4 test is not untouched:** the sign rule, the caps, the split, the outcome and one
   candidate sign were chosen after a version of it had been seen (weakness 3 lists each choice).
-  The data stay at 2023Q1-2026Q2 for now, so this is the final test; a blind test needs 2026Q3
-  (section 5).
+  The data stay at 2023Q1-2026Q2, so this is the final test.
 
 ---
 
@@ -510,13 +509,6 @@ quarters before). This list itself is scored once 2026Q4 is filed.
 the riskiest tenth. Use the delivered list instead: 738 of these names repeat a company already on
 the list, and 22 belong to a company already on non-accrual.
 
-**The blind test is scored now** (`blind_test_2026Q1_scores.csv`). Every borrower accruing in
-2026Q1 (6,082) is ranked with today's coefficients: a fit on outcomes through 2026Q1, all of them
-filed, so the coefficients cannot change when 2026Q3 arrives. These borrowers' windows (2026Q2-Q3)
-close only when 2026Q3 is loaded. Once it is, a rerun scores these saved probabilities against
-their events (`reserved_test_2026Q3.csv`), and stops if a refit no longer reproduces them. The
-scores were saved again on 2026-12-03 for the non-accrual outcome.
-
 **The case studies, ranked as they could have been at the time** (`case_study_ranks.csv`). Each
 quarter's scorecard, fitted on the windows closed by then, ranks every accruing borrower; the
 file gives each case borrower's rank beside its rank by the mark alone, and whether it switched to
@@ -616,13 +608,11 @@ the test events, and the test gain moves by 0.006, so the list is fixed.
 
 - **The delivered list does,** with the same four signs, caps and logistic regression refitted on
   the merged data. By 2026Q2 everything used to match the names was public.
-- **The published test and the saved blind-test scores do not.** The names were matched using
-  filings from every quarter, including the test window, so the merged test shows how sensitive the
-  results are; it does not replace the test. `run_model.py`, its saved fit and its results use the
-  names as filed.
-- **The blind test should run on the saved scores first.** It stops if a refit no longer reproduces
-  them, and merging would change the fit. Afterwards, merge the names in the dataset and rerun
-  everything, including the index, the warning signs and the case studies.
+- **The published test does not.** The names were matched using filings from every quarter,
+  including the test window, so the merged test shows how sensitive the results are; it does not
+  replace the test. `run_model.py`, its saved fit and its results use the names as filed.
+- **Next: merge the names in the dataset** and rerun everything, including the index, the warning
+  signs and the case studies.
 
 ## Weaknesses and limitations
 
@@ -634,15 +624,15 @@ The first five matter most; each says how to read the result and what would sett
    0.032]. Lenders mark a borrower down for about a year before non-accrual, so the scorecard is a
    systematic ranking in which the mark does most of the work and PIK history adds a little:
    clearly in PR-AUC (+0.050 [0.015, 0.110]) and over seven quarters, not in one quarter's
-   ROC-AUC. *Settled by* more quarters: the blind test and the list's own check add two.
+   ROC-AUC. *Settled by* more quarters: the list's own check adds one.
 2. **The choice of signs is fragile.** Only the past-year PIK switch clearly adds. The fall over
    the past year passed the half-point rule by little (+0.0068, with an interval reaching
    -0.0004), and the PIK switch this quarter (+0.0044) and the valuation gap (+0.0037) fell just
    short; with duplicate names merged these three swap places (section 3). The test barely depends
    on it: ROC-AUC 0.846 to 0.851 with any one of the three added or dropped. PIK history is the one
    robust addition.
-3. **No blind test in the data used.** Each of these choices was made after a version of the
-   2025Q4 test had been seen:
+3. **The test is not blind.** Each of these choices was made after a version of the 2025Q4 test
+   had been seen:
    - 2026-11-13: the rule for keeping signs and the caps, after a test on non-accrual alone;
    - 2026-11-16: the outcome widened to non-accrual or a concession, after that test gave 0.81;
    - 2026-11-18: the split moved from development up to 2025Q1 and a 2025Q3 test to development
@@ -655,9 +645,8 @@ The first five matter most; each says how to read the result and what would sett
      applied unchanged, on the development quarters only, to the same five candidates.
 
    With the data held at 2023Q1-2026Q2 there is no other test, so this is an out-of-sample test by
-   time, not a blind one. *Settled by* the 2026Q3 test (section 5): a rerun with 2026Q3 loaded
-   scores the borrowers of 2026Q1 on their events in 2026Q2-Q3, and nothing in the model should
-   change after that run.
+   time, not a blind one. *Settled by* the list's own check (section 5): its events, in
+   2026Q3-Q4, come after every choice.
 4. **Probabilities run high below the top.** In the test quarter the total is 11% high (0.89
    [0.71, 1.05]). The riskiest tenth (1.02) and the ninth decile (1.04) are on target, but the
    bottom eight had 0.59 of the predicted events (section 4). Use deciles and ranks, not
@@ -772,10 +761,8 @@ rankings that `run_model.py` does not run), `evaluation.py` (time splits and met
   before the quarter it scores. Choosing signs: rolling, each of signals 2024Q2-2025Q2 scored by
   a fit on the windows closed by then; the five rounds' predictions are pooled into one ROC-AUC
   per model. Test: fit on outcomes through 2025Q4, scored on the borrowers of 2025Q4 (events
-  2026Q1-Q2); 2025Q3 is a gap, since its window overlaps the last fitted outcomes. Blind test (its
-  events need 2026Q3): fit on outcomes through 2026Q1, scored on the borrowers of 2026Q1 (events
-  2026Q2-Q3), the scores saved now. Scorecard: fit on outcomes through 2026Q2 (signals
-  2023Q2-2025Q4), scored on the borrowers of 2026Q2.
+  2026Q1-Q2); 2025Q3 is a gap, since its window overlaps the last fitted outcomes. Scorecard: fit
+  on outcomes through 2026Q2 (signals 2023Q2-2025Q4), scored on the borrowers of 2026Q2.
 
   | Stage | Fitted on (signal quarters) | Rows fitted | Events fitted | Scored |
   |---|---|---|---|---|

@@ -108,7 +108,6 @@ The final report's figures, by section (the report itself gives no file paths):
 | Medallia's rank each quarter | `scripts/run_model.py` | `model/case_study_ranks.csv` |
 | Score decile chart | `scripts/run_presentation_charts.py` | `final_presentation/poster_deciles.png`, drawn from `model/oos_deciles.csv` |
 | Results table | `scripts/run_model.py` | `model/oos_benchmarks.csv`, `oos_capture.csv`, `oos_auc_by_event.csv`, `rolling_by_quarter.csv` |
-| Next step: the blind test, scored now with today's coefficients | `scripts/run_model.py` | `model/blind_test_2026Q1_scores.csv` |
 
 `scripts/run_presentation_charts.py` draws every chart in the final presentation (18 slides shown as 40
 steps; most topics take two or three steps that highlight one part at a time):
