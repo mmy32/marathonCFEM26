@@ -1,6 +1,6 @@
 """Cleaning rules for step 6: currency, dollar scale, value signs, outlier filings and interest rates.
 Rates rest on two identities, IR = PIC + PIK and IR ~ base rate + spread; each rule in RATE_RULES either
-moves a value to the field that makes them hold or fills a missing term (docs/2_ixbrl_cleaning.md)."""
+moves a value to the field that makes them hold or fills a missing term (docs/02_ixbrl_cleaning.md)."""
 
 from __future__ import annotations
 

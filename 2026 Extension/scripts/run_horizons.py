@@ -2,14 +2,14 @@
 """The scorecard at longer outcome windows: non-accrual within 3 and within 4 quarters instead of 2
 (the final report's section 7.8 and appendix A's four-quarter timing table). Only config.HORIZON
 changes; the four signs, caps, sample rules and logistic regression are the model's. For each window
-it rebuilds the model panel and scores every quarter out of sample the rolling way of docs/14 (by a
+it rebuilds the model panel and scores every quarter out of sample the rolling way of docs/09 (by a
 fit on the windows closed by then), then compares the windows with each other and with the mark
 alone, above all on 2024Q4-2025Q2, the quarters all three windows can score. The 2-quarter rows read
 the panel and rolling scores scripts/run_model.py saves in data/model/, so run that first.
 
 Writes data/model/horizons/ (the 3- and 4-quarter panels and rolling scores, about 3 minutes each)
 and outputs/model/horizons/ (five tables). About 20 minutes; `--cached` reuses the saved panels and
-scores. See docs/14_early_warning_model.md, section 4, "Longer horizons".
+scores. See docs/09_early_warning_model.md, section 4, "Longer horizons".
 
 usage: python scripts/run_horizons.py [--cached]
 """

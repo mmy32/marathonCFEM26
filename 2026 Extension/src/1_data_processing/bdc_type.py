@@ -1,5 +1,5 @@
 """BDC type by quarter (listed, non-traded or private) from each BDC's EDGAR filing history (cached in
-cache/sec_submissions/) -> data/reference/bdc_type.csv. Rules in docs/6_final_dataset.md; cases the
+cache/sec_submissions/) -> data/reference/bdc_type.csv. Rules in docs/03_final_dataset.md; cases the
 rules cannot settle are in OVERRIDES. Run: python src/1_data_processing/bdc_type.py"""
 from __future__ import annotations
 

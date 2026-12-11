@@ -12,7 +12,7 @@ and config.TEST_QS: 2025Q2 and 2025Q4).
 Writes outputs/model/look_ahead_check.csv (one row per cut and column: rows compared, rows that
 differ, largest difference). About 8 minutes. Covers everything from FINAL_DATASET on; the
 cleaning before it (borrower names, seniority, sector labels) is labelled once over all quarters
-and is not re-run here. See docs/14_early_warning_model.md."""
+and is not re-run here. See docs/09_early_warning_model.md."""
 from __future__ import annotations
 
 import sys

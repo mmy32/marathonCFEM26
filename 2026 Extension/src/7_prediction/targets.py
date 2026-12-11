@@ -1,4 +1,4 @@
-"""The outcomes of the early-warning model (src/9_prediction), built on top of the borrower-quarter signs.
+"""The outcomes of the early-warning model (src/7_prediction), built on top of the borrower-quarter signs.
 Classification: y_event = 1 if an accruing borrower has a credit event at t + 1 or t + 2, that is,
 any BDC flags its debt non-accrual; 0 if it is held and known accruing in both quarters, missing
 otherwise: it left every BDC's books before the window closed without an event (exited; exit_class

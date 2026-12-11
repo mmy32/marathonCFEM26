@@ -7,7 +7,7 @@ per position per quarter (502,299 rows, 2023Q1 to 2026Q2), with cleaned values a
 validated borrower, seniority and sector labels.
 
 Two steps build it from the cleaned panel (`data/cleaned/ixbrl_cleaned_out.csv`, see
-`2_ixbrl_cleaning.md`). A quarter after 2026Q2 also needs step 7b in between, to label its new
+`02_ixbrl_cleaning.md`). A quarter after 2026Q2 also needs step 7b in between, to label its new
 identifiers:
 
 | Step | Script | Output |
@@ -45,7 +45,7 @@ kept column is exactly what the cleaning step wrote.
   lookup does not cover stay blank.
 - **Seniority:** `instrument_seniority` comes from keyword rules on `investment_identifier`.
   The rules are copied verbatim from `get_seniority_debttype.py`, the original labeling script
-  (archived in `ORIE 5220/miscellaneous/src/1_data_processing/`), where they are nested in one
+  (removed from the repo on 2026-12-06 and kept in its git history), where they are nested in one
   function and cannot be imported.
 - **Sector:** keyword rules first. If they give "Other / Unknown", the script uses the cached LLM
   answer when its confidence is at least 0.70 (`CONF_THRESH`). Otherwise the sector is
@@ -73,7 +73,7 @@ The original labeling script, `get_seniority_debttype.py`, applied the same keyw
 only the borrower names the rules left at "Other / Unknown" to Claude (`claude-haiku-4-5`, 32
 names a batch), each answer with a confidence. Its answers are cached in
 `_seniority_sector_llm_checkpoint.csv`; step 7 uses those at 0.70 or above. The script and its doc
-(formerly `docs/3_seniority_sector.md`) are archived in `ORIE 5220/miscellaneous/`. A new
+(formerly `docs/3_seniority_sector.md`) are in the git history (removed 2026-12-06). A new
 quarter's identifiers go through step 7b instead.
 
 ---
@@ -254,7 +254,7 @@ From `AUDIT_SUMMARY.md`:
 
 Names were kept apart unless the identifier text proved they were one company. About one in five
 borrower names with funded debt is an extra name for a company that is also there under another
-name. docs/14, "Duplicate names", explains how they were found and how much they matter.
+name. docs/09, "Duplicate names", explains how they were found and how much they matter.
 
 ---
 
@@ -266,7 +266,7 @@ name. docs/14, "Duplicate names", explains how they were found and how much they
 | Labels | `borrower_canonical`, `instrument_seniority`, `sector`, and their `*_prev` values |
 | Amounts (USD) | `InvestmentOwnedAtFairValue_normalized`, `InvestmentOwnedAtCost_normalized`, `InvestmentOwnedBalancePrincipalAmount_normalized`, plus `-unitRef_normalized` |
 | Rates (decimals) | `InvestmentInterestRate_normalized`, `..._PaidInCash_normalized`, `..._PaidInKind_normalized`, `InvestmentBasisSpreadVariableRate_normalized`, `InvestmentInterestRateFloor_normalized` |
-| Rate flags | `currency`, `RateType`, `is_fixed`, `is_prime`, `rate_source`, `check_2`, `check_1`, `principal_cost_check` (see `2_ixbrl_cleaning.md`) |
+| Rate flags | `currency`, `RateType`, `is_fixed`, `is_prime`, `rate_source`, `check_2`, `check_1`, `principal_cost_check` (see `02_ixbrl_cleaning.md`) |
 | Validation | `validation_id` and the confidence, evidence, action and reason columns |
 | BDC | `bdc_type` (`listed` / `non-traded` / `private`, by quarter) |
 | Status | `non_accrual` (`1` / `0` / blank = unknown) |

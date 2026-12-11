@@ -1,4 +1,4 @@
-"""Evaluation of the early-warning model (src/9_prediction): the time-ordered splits (one fit, or a rolling
+"""Evaluation of the early-warning model (src/7_prediction): the time-ordered splits (one fit, or a rolling
 fit that only ever sees closed windows), and the metrics with their intervals: ROC-AUC and PR-AUC
 with borrower-resampled bootstrap intervals (also for rates and ratios), and score deciles."""
 from __future__ import annotations

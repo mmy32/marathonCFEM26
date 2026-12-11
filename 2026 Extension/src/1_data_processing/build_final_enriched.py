@@ -1,6 +1,6 @@
 """Step 7: the cleaned panel plus borrower names (teammates' lookup, normalized by
 normalize_borrower_name), instrument_seniority and sector (rules copied from get_seniority_debttype.py,
-the original labeling script, archived in ORIE 5220/miscellaneous/ on 2026-12-06, with its cached LLM
+the original labeling script, removed on 2026-12-06 (it is in the git history), with its cached LLM
 answers; the LLM is never called) -> data/enriched/
 data_private_credit_FINAL_enriched_final.csv, checked against the panel before it is renamed into place."""
 import sys
@@ -21,7 +21,7 @@ BORROWER_XLSX = ENRICHED_DIR / "borrower_name_cleaned.csv"
 LLM_CHECKPOINT_CSV = ENRICHED_DIR / "_seniority_sector_llm_checkpoint.csv"
 OUTPUT_CSV = ENRICHED_DIR / "data_private_credit_FINAL_enriched_final.csv"
 
-CONF_THRESH = 0.70  # what the Sep 2026 data_private_credit_FINAL_enriched.csv (now in ../just in case/repo_cleanup_2026-10-24/data/_archive/enriched_unused/) was built with
+CONF_THRESH = 0.70  # what the Sep 2026 data_private_credit_FINAL_enriched.csv (since retired) was built with
 UNRESOLVED = "Other / Unknown / Unresolved"
 CHUNK_ROWS = 50_000
 
@@ -66,7 +66,7 @@ def normalize_borrower_name(name: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Copied verbatim from get_seniority_debttype.py (archived in ORIE 5220/miscellaneous/src/1_data_processing/)
+# Copied verbatim from get_seniority_debttype.py (removed on 2026-12-06; it is in the git history)
 # ---------------------------------------------------------------------------
 def classify_seniority_v2(text: str) -> str:
     if text is None:

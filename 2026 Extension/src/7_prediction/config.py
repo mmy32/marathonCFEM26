@@ -1,4 +1,4 @@
-"""Every tunable constant of the early-warning model (src/9_prediction) in one place: the outcome window, the
+"""Every tunable constant of the early-warning model (src/7_prediction) in one place: the outcome window, the
 sample rules, the definitions of the signs, the time split, and the settings of the tests. Nothing
 here imports from the rest of the model."""
 from __future__ import annotations

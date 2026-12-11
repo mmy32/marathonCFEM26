@@ -1,6 +1,6 @@
 """Maturity dates for the 76 BDCs that show them in the HTML schedule of investments but do not tag them in
 XBRL, joined to panel rows on context_id. `download` caches the documents in cache/html_gz/; `extract`
-writes data/parsed/maturity_html/maturity_from_html.csv. Rules in docs/6_final_dataset.md.
+writes data/parsed/maturity_html/maturity_from_html.csv. Rules in docs/03_final_dataset.md.
 Usage: SEC_USER_AGENT="Name email" python src/1_data_processing/maturity_html.py download|extract"""
 from __future__ import annotations
 

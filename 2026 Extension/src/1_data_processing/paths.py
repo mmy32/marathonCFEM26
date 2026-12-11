@@ -26,7 +26,7 @@ FIGURES_DIR = ROOT / "outputs"
 INDEX_PLOTS_DIR       = FIGURES_DIR / "index_construction_plots"
 EDA_PLOTS_DIR         = FIGURES_DIR / "eda_plots"
 RISK_MONITOR_DIR      = FIGURES_DIR / "risk_monitor"       # warning signs, BDC exposure, case studies
-MODEL_DIR             = FIGURES_DIR / "model"              # early-warning models (src/9_prediction)
+MODEL_DIR             = FIGURES_DIR / "model"              # early-warning models (src/7_prediction)
 PRESENTATION_DIR      = FIGURES_DIR / "final_presentation" # the final presentation's charts
 
 # Code folders (one per pipeline stage / analysis)
@@ -38,8 +38,8 @@ CODE_DIRS = [
     SRC_DIR / "3_concentration_crowding",
     SRC_DIR / "4_val_dispersion",
     SRC_DIR / "5_pik",
-    SRC_DIR / "8_risk_monitor",
-    SRC_DIR / "9_prediction",
+    SRC_DIR / "6_risk_monitor",
+    SRC_DIR / "7_prediction",
     SCRIPTS_DIR,
 ]
 

@@ -1,4 +1,4 @@
-"""Tables for the early-warning scorecard (src/9_prediction): the signs one by one (event rates by
+"""Tables for the early-warning scorecard (src/7_prediction): the signs one by one (event rates by
 bucket, the PIK-switch hypotheses, the mark path before an event), the in-sample coefficients,
 the sign selection, the out-of-sample test (against the mark alone, overall and by when the
 event first shows), robustness, the scorecard itself and the case studies' ranks. One outcome

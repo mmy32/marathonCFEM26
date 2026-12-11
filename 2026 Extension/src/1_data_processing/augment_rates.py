@@ -1,6 +1,6 @@
 """Step 5: add non-USD base rates (EURIBOR, SONIA, CORRA, BBSW, STIBOR, TONA, SARON, NIBOR, KRW CD,
 CIBOR, SHIBOR, BKBM, SORA) to SOFR.csv as quarterly averages -> SOFR_augmented.csv. Calls the central
-banks; sources in docs/2_ixbrl_cleaning.md. Usage: python augment_rates.py SOFR.csv SOFR_augmented.csv"""
+banks; sources in docs/02_ixbrl_cleaning.md. Usage: python augment_rates.py SOFR.csv SOFR_augmented.csv"""
 import csv
 import io
 import os

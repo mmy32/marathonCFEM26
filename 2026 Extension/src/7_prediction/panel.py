@@ -1,4 +1,4 @@
-"""Borrower-quarter panel for the early-warning scorecard (src/9_prediction): one row per borrower and
+"""Borrower-quarter panel for the early-warning scorecard (src/7_prediction): one row per borrower and
 quarter t, every BDC's loans to the borrower pooled. Joins the signs (features) and the outcomes
 (targets), applies the sample rules, and summarises the sample (waterfall, events, exits). The
 warning signs use only what is filed for quarter t; the one outcome is a credit event within the
@@ -9,7 +9,7 @@ before the window closes without an event has no label; its exit is put in one o
 five term changes (a switch to PIK, a debt-for-equity swap, a cost write-down, a spread step-up, a
 maturity extension) are counted beside it. Built from the tranche-quarter panel
 (monitor_panel.build_monitor_panel) and the FINAL_DATASET rows. Definitions and sample rules:
-docs/14_early_warning_model.md."""
+docs/09_early_warning_model.md."""
 from __future__ import annotations
 
 import numpy as np

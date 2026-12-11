@@ -1,4 +1,4 @@
-"""Which inputs go in which model (src/9_prediction): the baseline, the candidate signs, the scorecard, the
+"""Which inputs go in which model (src/7_prediction): the baseline, the candidate signs, the scorecard, the
 specifications compared in the analysis and the robustness variants."""
 from __future__ import annotations
 

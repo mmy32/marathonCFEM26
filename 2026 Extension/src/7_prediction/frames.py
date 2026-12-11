@@ -1,4 +1,4 @@
-"""Model frames (src/9_prediction): the rows a model sees, whatever the estimator. model_frame keeps accruing
+"""Model frames (src/7_prediction): the rows a model sees, whatever the estimator. model_frame keeps accruing
 borrowers in the sample with the predictors (and the outcome) defined; design applies the fixed caps
 and fills the structurally missing dispersion."""
 from __future__ import annotations

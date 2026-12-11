@@ -11,7 +11,7 @@ impaired, unresolved) at two cutoffs, chooses the signs on the development quart
 scorecard out of sample on signals from 2025Q4 (events in 2026Q1-Q2), and applies it to the latest quarter. Reads
 FINAL_DATASET.csv; writes data/model/ (the panel and the out-of-sample predictions) and
 outputs/model/. About 15 minutes; `--cached` reuses the saved panel (skips the 2-minute panel
-build). See docs/14_early_warning_model.md."""
+build). See docs/09_early_warning_model.md."""
 from __future__ import annotations
 
 import argparse

@@ -1,6 +1,6 @@
 """Crowding per borrower and quarter: number of lender (manager) families, lender HHI, the largest
 family's share and the change in families over four quarters. Used by the risk monitor's crowding
-sign. See docs/7_concentration_crowding.md."""
+sign. See docs/05_concentration_crowding.md."""
 
 import polars as pl
 

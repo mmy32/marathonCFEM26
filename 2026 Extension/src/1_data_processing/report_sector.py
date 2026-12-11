@@ -1,6 +1,6 @@
 """sector_report: the validated sector with Software split out of Technology and Business Services split
 out of Industrials (Financing the Economy 2026, Fig 18), by keyword rules on each identifier's reported
-industry text, one value per borrower. Rules in docs/6_final_dataset.md."""
+industry text, one value per borrower. Rules in docs/03_final_dataset.md."""
 from __future__ import annotations
 
 import csv

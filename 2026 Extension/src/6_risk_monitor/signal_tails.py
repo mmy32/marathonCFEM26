@@ -1,6 +1,6 @@
 """Warning signs per borrower-quarter, ranked within the quarter (crowding within size groups,
 disagreement on value, PIK half / switch), their distributions, and each BDC's exposure to
-borrowers with a distress sign. Definitions in docs/12_risk_monitor.md."""
+borrowers with a distress sign. Definitions in docs/07_risk_monitor.md."""
 from __future__ import annotations
 
 import matplotlib

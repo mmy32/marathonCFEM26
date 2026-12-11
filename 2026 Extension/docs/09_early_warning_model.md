@@ -141,7 +141,7 @@ clustered and intervals resampled by borrower.
 ## 2. Term changes and exits
 
 Both are read from how each BDC's schedule changes between consecutive filings
-(`src/9_prediction/credit_events.py`). A "loan" is one BDC's tranche followed over time (the tranche
+(`src/7_prediction/credit_events.py`). A "loan" is one BDC's tranche followed over time (the tranche
 chains of doc 11), for operating borrowers only (no CLO tranches). A loan's mark is fair value /
 par.
 
@@ -540,7 +540,7 @@ merged:
   in 2023Q1 and 2026Q2 with the names merged, against 49% and 61%; the rise is about the same.
   With six or more families it is 14% and 25%, against 9% and 19%, so that share no longer
   doubles.
-- **BDC exposure is too low, and one of its trends is wrong** (docs/12). In 2026Q2, 31% of BDCs
+- **BDC exposure is too low, and one of its trends is wrong** (docs/07). In 2026Q2, 31% of BDCs
   have over 20% of their portfolio in flagged borrowers with the names merged, the highest in the
   sample, against 23%. The share with over 5% in one flagged borrower is 12% in 2024Q1 and 11% in
   2026Q2, so it has not grown (9% and 11% unmerged).
@@ -550,10 +550,10 @@ merged:
   2026Q2 borrowers paying over half in kind rise from 3.2% to 4.7% (3.1% to 4.5%).
 - **Two case studies had wrong lender facts.** First Brands left out Great Elm ($23M, filed as
   "First Brands, Inc."): in 2025Q2, 16 BDCs from 15 families held $251M, not 15, 14 and $228M. For
-  WebPT, a change of name made Ares's subordinated loan look like a new $79M position (docs/13).
+  WebPT, a change of name made Ares's subordinated loan look like a new $79M position (docs/08).
   The ranks in `case_study_ranks.csv` use each borrower's own name.
 
-**How names were matched.** `src/9_prediction/borrower_aliases.csv` has one row per extra name,
+**How names were matched.** `src/7_prediction/borrower_aliases.csv` has one row per extra name,
 with its company and its strongest match. Names alone never merge two borrowers: the loans must
 match too, apart from the last row.
 
@@ -715,7 +715,7 @@ non-accrual outcome; all 52 comparisons are identical:
 
 ## Method
 
-Code in `src/9_prediction/`, one job per file: `config.py` (constants), `features.py` (the signs and the
+Code in `src/7_prediction/`, one job per file: `config.py` (constants), `features.py` (the signs and the
 `FEATURES` registry of units, caps and buckets), `targets.py` (the outcomes: credit event, exits,
 restructurings), `credit_events.py` (term changes and loan exits), `panel.py` (joins them, sample
 rules, event and exit counts), `specs.py` (which signs go in which model), `frames.py` (the rows a
