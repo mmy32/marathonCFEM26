@@ -1,6 +1,6 @@
 """Step 8: FINAL_DATASET.csv from the step 7 panel: validated borrower / seniority / sector labels, the
 logged rate fixes, and the bdc_type, non_accrual, HTML maturity and sector_report columns (see
-docs/6_final_dataset.md). Values are copied as text, so untouched fields are exactly the inputs.
+docs/03_final_dataset.md). Values are copied as text, so untouched fields are exactly the inputs.
 Usage: python src/1_data_processing/build_final_dataset.py [output.csv]"""
 
 import csv

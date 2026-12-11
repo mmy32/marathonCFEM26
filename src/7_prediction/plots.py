@@ -1,5 +1,5 @@
-"""The final report's chart of the early-warning model (src/9_prediction): the event rate by bucket of
-each candidate variable, in the style of src/8_risk_monitor/charts.py. The model's other results are
+"""The final report's chart of the early-warning model (src/7_prediction): the event rate by bucket of
+each candidate variable, in the style of src/6_risk_monitor/charts.py. The model's other results are
 tables in outputs/model/; the final presentation's charts are drawn by scripts/run_presentation_charts.py.
 The event throughout is the model's one outcome (config.OUTCOME)."""
 from __future__ import annotations

@@ -14,7 +14,7 @@ Preprocess & normalize (prefix merge, quarter labels, filtering, scaling fixes)
    ↓
 Analysis-ready dataset (`ixbrl_clean.csv`)
    ↓
-Rate, currency & value cleaning (`run_ixbrl_pipeline.py`, see `2_ixbrl_cleaning.md`)
+Rate, currency & value cleaning (`run_ixbrl_pipeline.py`, see `02_ixbrl_cleaning.md`)
    ↓
 Loan-level cleaned dataset (`ixbrl_cleaned_out.csv`)
 
@@ -35,7 +35,7 @@ Loan-level cleaned dataset (`ixbrl_cleaned_out.csv`)
 ├── filings.py           # SEC submissions -> metadata + download primary docs
 ├── ixbrl_parser.py      # Parse iXBRL instance XML + combine wide outputs
 ├── preprocessor.py      # Cleaning & normalization (final dataset)
-├── ixbrl_utils.py       # Rate / currency / value cleaning rules (see 2_ixbrl_cleaning.md)
+├── ixbrl_utils.py       # Rate / currency / value cleaning rules (see 02_ixbrl_cleaning.md)
 ├── paths.py             # Centralized path definitions
 └── helpers.py           # Shared helper utilities (e.g., quarter labels)
 
@@ -218,7 +218,7 @@ Optional diagnostics:
 - Default filters:
   - Drop rows with a non-null `InvestmentOwnedBalanceShares` unless `context_type == "mixed"`, i.e. the row has at least one amount *and* at least one term field (`only_no_shares=True`). Term fields include maturity date, floor and the rate-type tag, not only rates. Shares are normally an equity signal, but HPS Corporate Lending Fund's 2026Q1 10-Q tagged shares on 63.7% of its positions, mostly ordinary term loans, so dropping every share row cut that filer's AUM by ~80% for the quarter.
   - Drop `amounts_only` rows (`drop_amounts_only=True`)
-  - `empty` rows are **not** dropped here; `run_ixbrl_pipeline.py` drops them (see `2_ixbrl_cleaning.md`)
+  - `empty` rows are **not** dropped here; `run_ixbrl_pipeline.py` drops them (see `02_ixbrl_cleaning.md`)
 - Row counts on the current data (`wide_all.csv` → `ixbrl_clean.csv`):
 
   | Step | Rows dropped | Rows left |
@@ -302,11 +302,11 @@ Outputs:
 ## `run_ixbrl_pipeline.py`
 Takes `ixbrl_clean.csv` plus `FX.csv` and `SOFR_augmented.csv` and produces the loan-level cleaned dataset:
 USD conversion, dollar-scale fixes, filer-quarter outlier removal, and rule-based interest-rate
-repair (`IR = PIC + PIK`, `IR ≈ base rate + spread`). See `2_ixbrl_cleaning.md` for the rules and output columns.
+repair (`IR = PIC + PIK`, `IR ≈ base rate + spread`). See `02_ixbrl_cleaning.md` for the rules and output columns.
 
 `SOFR_augmented.csv` is built by `augment_rates.py`. It adds quarterly base rates for EUR, GBP, CAD,
 AUD, SEK, JPY, CHF, NOK, KRW, DKK, CNY, NZD and SGD to `SOFR.csv`, from the official publishers (see
-the script's docstring and `2_ixbrl_cleaning.md`):
+the script's docstring and `02_ixbrl_cleaning.md`):
 
 ```bash
 python src/1_data_processing/augment_rates.py   # reads and writes data/reference/ by default

@@ -1,5 +1,5 @@
 """Borrower-quarter panel (all BDCs combined: price, crowding, lender concentration, dispersion,
-PIK, non-accrual) and the case-study tables. See docs/13_distress_event_study.md."""
+PIK, non-accrual) and the case-study tables. See docs/08_case_studies.md."""
 from __future__ import annotations
 
 import numpy as np

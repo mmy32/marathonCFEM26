@@ -1,6 +1,6 @@
 """Tranche matching within a borrower on lien, maturity and spread, never on identifier text: one row per
 funded tranche, chains over time (chain_id), matches across BDCs (xb_id, with a confidence tier) and PIK
-at origination. Steps and rules in docs/11_tranche_matching.md."""
+at origination. Steps and rules in docs/06_tranche_matching.md."""
 from __future__ import annotations
 
 import numpy as np

@@ -3,8 +3,8 @@
 results. Lenders name one company in different ways (a brand, its legal name, a holding company),
 so FINAL_DATASET holds some companies under several borrower names. Their loans are split: the
 company can be ranked more than once, and a name can look like it is still accruing while another
-lender, under another name, has the company on non-accrual. src/9_prediction/borrower_aliases.csv
-lists the names that are one company (docs/14, "Duplicate names").
+lender, under another name, has the company on non-accrual. src/7_prediction/borrower_aliases.csv
+lists the names that are one company (docs/09, "Duplicate names").
 
 Merges those names, rebuilds the borrower-quarter panel in memory as run_model.py does, and ranks
 the companies of the latest quarter with the scorecard's signs, refitted on the merged data. Writes

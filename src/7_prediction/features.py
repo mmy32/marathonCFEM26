@@ -1,4 +1,4 @@
-"""The inputs (signs) of the early-warning model (src/9_prediction), built at the borrower-quarter level
+"""The inputs (signs) of the early-warning model (src/7_prediction), built at the borrower-quarter level
 from the tranche-quarter panel: the mark (FV / PAR), its change over the same loans, the rolling max
 drawdown, the PIK switch, valuation dispersion and crowding. FEATURES is the one registry of what is
 known about each input (unit, cap, event-rate buckets); the other modules read it. A sign at t uses

@@ -20,7 +20,7 @@ this order: impaired (non-accrual, marked well below par, or swapped for equity)
 (last mark at or near par), unresolved (the rest). No exit is dropped.
 
 The cutoffs were fixed on 2026-11-16 before any count was run, and every count is shown at the
-second cutoff too. Rules and counts: docs/14_early_warning_model.md, section 2."""
+second cutoff too. Rules and counts: docs/09_early_warning_model.md, section 2."""
 from __future__ import annotations
 
 import numpy as np

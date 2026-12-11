@@ -1,4 +1,4 @@
-"""Small helpers shared by the model modules (src/9_prediction): quarter arithmetic, borrower-name
+"""Small helpers shared by the model modules (src/7_prediction): quarter arithmetic, borrower-name
 normalisation and the names that are one company. Quarters are labelled 'YYYYQn' and sorted as
 year * 4 + quarter (qsort)."""
 from __future__ import annotations
@@ -38,7 +38,7 @@ def norm_name(s: pd.Series) -> pd.Series:
 
 
 def load_aliases(path: Path = ALIASES_CSV) -> dict[str, str]:
-    """The names that are one company: {extra name: company}, from borrower_aliases.csv (docs/14,
+    """The names that are one company: {extra name: company}, from borrower_aliases.csv (docs/09,
     "Duplicate names"). Stops if a name is listed twice, or if a company is also listed as an extra
     name, since one replacement would then leave names unmerged."""
     a = pd.read_csv(path, keep_default_na=False)

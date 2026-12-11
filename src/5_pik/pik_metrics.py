@@ -56,7 +56,7 @@ def classify_loan_pik_transitions(
     is_distress_amendment (P2) and pik_switch_clean.
 
     pik_switch_clean is P2 without two filing artifacts (the early-warning model's PIK switch,
-    src/9_prediction): a rise in the PIK share counts only if the PIK rate itself rose by
+    src/7_prediction): a rise in the PIK share counts only if the PIK rate itself rose by
     min_pik_rate or more (not when the total coupon fell, as when the cash part goes missing);
     and PIK that comes back after one filing at zero, with the total coupon within min_pik_rate
     of that filing's, is the PIK split missing from that filing, so it is compared with the

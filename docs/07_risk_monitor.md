@@ -8,9 +8,9 @@ risk is measured second, as **exposure** to the flagged borrowers.
 python scripts/run_risk_monitor.py      # about 3 minutes
 ```
 
-Code: `src/8_risk_monitor/` (`monitor_panel.py` builds the loan-quarter panel on the tranche
-chains of `11_tranche_matching.md`; `distress_event_study.borrower_quarter_panel` pools it to
-borrowers, see `13_distress_event_study.md`; `signal_tails.py` flags and charts). Reads only
+Code: `src/6_risk_monitor/` (`monitor_panel.py` builds the loan-quarter panel on the tranche
+chains of `06_tranche_matching.md`; `distress_event_study.borrower_quarter_panel` pools it to
+borrowers, see `08_case_studies.md`; `signal_tails.py` flags and charts). Reads only
 `FINAL_DATASET.csv` and writes `outputs/risk_monitor/signals/`:
 
 | File | Contents |
@@ -41,7 +41,7 @@ about 10%: it says who is in the tail, not whether the tail grows.
 
 The far tail moved most: borrowers with six or more lender families hold 19% of BDC-held par,
 up from 9%. Duplicate names make these shares too low: with the names merged, the six-or-more
-share rises from 14% to 25%, less than double (docs/14, "Duplicate names"; every merged figure is
+share rises from 14% to 25%, less than double (docs/09, "Duplicate names"; every merged figure is
 in `outputs/model/duplicate_check.csv`).
 
 **Disagreement on value** (`V1_range`: the par-weighted range of the families' marks on loans held
@@ -86,7 +86,7 @@ the HHI of its book (`concentration`).
 The clear trend is single-name exposure: 9-12 BDCs a quarter in 2024 had one flagged borrower
 above 5% of the portfolio, and 14-17 since 2025Q1. **This trend does not hold once duplicate names
 are merged:** the share of BDCs is then 12% in 2024Q1 and 11% in 2026Q2, against 9% and 11% here,
-and the other columns rise (in 2026Q2, 31% of BDCs above 20%; docs/14, "Duplicate names"). Example: Medallia in 2025Q1, flagged on both
+and the other columns rise (in 2026Q2, 31% of BDCs above 20%; docs/09, "Duplicate names"). Example: Medallia in 2025Q1, flagged on both
 distress signs while marked at 90, was 5.0% of Onex Direct Lending's portfolio. The largest flagged
 positions are sometimes in fund vehicles rather than operating companies, so check names before
 quoting them.
@@ -102,6 +102,6 @@ quoting them.
   outside-in monitor of what managers disclose about their holdings.
 - **Non-accrual status is unknown** for filings that report it only in HTML (14% of fair value).
 
-Which of these signs predict non-accrual, and by how much, is in `14_early_warning_model.md`.
-The market benchmarks and the evaluation layer this monitor used to run are in
-`ORIE 5220/miscellaneous/` with the old version of this doc.
+Which of these signs predict non-accrual, and by how much, is in `09_early_warning_model.md`.
+The market benchmarks and the evaluation layer this monitor used to run are in the git history,
+with the old version of this doc.

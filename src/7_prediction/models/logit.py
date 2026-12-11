@@ -1,4 +1,4 @@
-"""Logistic regression (src/9_prediction/models): the unpenalized logit with borrower-clustered standard
+"""Logistic regression (src/7_prediction/models): the unpenalized logit with borrower-clustered standard
 errors, the coefficient table, and fit_predict (scaler + logit) used by every out-of-sample test."""
 from __future__ import annotations
 

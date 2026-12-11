@@ -65,7 +65,7 @@ linked to a prior quarter carried only 58-73% of fair value (17% in 2025Q4). Mat
 
 - **Values in the wrong unit scale.** A few filings tag fair value or cost in thousands instead of
   units; because the index weights by fair value, even one such row can dominate a quarter.
-  `ixbrl_utils.normalize_value_scale()` corrects them upstream (`2_ixbrl_cleaning.md`).
+  `ixbrl_utils.normalize_value_scale()` corrects them upstream (`02_ixbrl_cleaning.md`).
 - **Annualizing.** `compute_annualized_return_and_vol()` derives the number of years from the
   returns it is given (after `start_idx`). Do not pass `num_years` unless you mean to override it.
 
@@ -76,4 +76,4 @@ linked to a prior quarter carried only 58-73% of fair value (17% in 2025Q4). Mat
 - The index uses BDC marks, which are smoothed (see the autocorrelation above).
 
 The return-decomposition, SOFR-comparison and entry/exit charts were retired on 2026-11-08; the
-old version of this doc is in `ORIE 5220/miscellaneous/`.
+old version of this doc is in the git history.

@@ -1,11 +1,11 @@
 # Crowding: How Many Lenders Share a Borrower
 
 `src/3_concentration_crowding/concentration_crowding.py` has one function,
-`compute_borrower_crowding_metrics(df)`. It is called by the risk monitor (`12_risk_monitor.md`)
+`compute_borrower_crowding_metrics(df)`. It is called by the risk monitor (`07_risk_monitor.md`)
 and the model panel, and has no script of its own.
 
 Holders are **manager families**, not individual BDCs: funds of one manager share one valuation
-and usually co-invest, so they count once (`manager_family.py`, see `11_tranche_matching.md`).
+and usually co-invest, so they count once (`manager_family.py`, see `06_tranche_matching.md`).
 Lenders are matched on the validated borrower name (`borrower_canonical`), never on
 `investment_identifier` text, which each BDC words differently. Only funded debt counts (par > 0,
 fair value > 0). One row per quarter and borrower:
@@ -29,7 +29,7 @@ about 0.5), so the risk monitor ranks crowding within size fifths.
 
 - Some borrower names are one company, which two lenders may name differently, so crowding is too
   low: with the names merged, borrowers with two or more families carry 58% of BDC-held debt in
-  2023Q1 and 69% in 2026Q2, against 49% and 61% here (docs/14, "Duplicate names"). Integrity
+  2023Q1 and 69% in 2026Q2, against 49% and 61% here (docs/09, "Duplicate names"). Integrity
   Marketing is still the most widely held, with 43 BDCs and 19 families (tied on families with
   Galway Borrower, which has 40 BDCs).
 - Crowding is borrower-level: two families in different tranches of one borrower (a first lien
@@ -37,4 +37,4 @@ about 0.5), so the risk monitor ranks crowding within size fifths.
 - The family map is built from filing names; a BDC whose name shows no manager is its own family.
 
 The market-concentration measures (HHI, effective number of BDCs) and their charts were retired on
-2026-11-08; the old version of this doc is in `ORIE 5220/miscellaneous/`.
+2026-11-08; the old version of this doc is in the git history.

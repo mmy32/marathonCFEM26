@@ -1,7 +1,7 @@
 # Distressed Borrowers: Borrower-Quarter Panel and Case Studies
 
-The borrower-quarter panel behind the warning signs (`12_risk_monitor.md`), and the case
-studies. The credit events and the scorecard are in `14_early_warning_model.md`.
+The borrower-quarter panel behind the warning signs (`07_risk_monitor.md`), and the case
+studies. The credit events and the scorecard are in `09_early_warning_model.md`.
 
 ## What this step produces
 
@@ -9,7 +9,7 @@ studies. The credit events and the scorecard are in `14_early_warning_model.md`.
 python scripts/run_distress_event_study.py      # about 3 minutes
 ```
 
-Code: `src/8_risk_monitor/distress_event_study.py`. Reads only `FINAL_DATASET.csv`.
+Code: `src/6_risk_monitor/distress_event_study.py`. Reads only `FINAL_DATASET.csv`.
 
 - `borrower_quarter_panel()` builds one row per borrower and quarter, with every BDC's loans to
   the borrower combined. `run_risk_monitor.py` also uses it for the warning signs. It is not saved
@@ -53,7 +53,7 @@ Monroe mark it 87 and 89 and keep it accruing, a gap of 20 points. Dispersion ha
 
 The largest lender, Ares, holds a different loan: $79m of subordinated debt (13.25%, all PIK),
 marked 81, held since 2024Q2 under another name (`WEBPT AND WPT INTERMEDIATE HOLDCO`) until
-2026Q2. The 2026Q2 `WEBPT` rows therefore mix the two loans (67% PIK share, price 0.84; docs/14,
+2026Q2. The 2026Q2 `WEBPT` rows therefore mix the two loans (67% PIK share, price 0.84; docs/09,
 "Duplicate names"). The chart leaves Ares out (`charts.CASE_SKIP`).
 
 **BVI Medical** (healthcare). Lenders crowded in quickly: one lender family in 2024Q3, four
@@ -69,7 +69,7 @@ on 17 June 2026 Medallia announced a recapitalization handing ownership from Tho
 lender group led by Blackstone, Apollo and FS KKR, completed on 3 August 2026. Before
 non-accrual the marks of the five families on the chart were up to 10 points apart (2025Q1 and
 2025Q3); in 2025Q4 they were within 2 points (78 to 79), and at non-accrual they split again. The
-scorecard's rank for it each quarter is in docs/14 (`case_study_ranks.csv`).
+scorecard's rank for it each quarter is in docs/09 (`case_study_ranks.csv`).
 
 **Athletico Management** (a sudden markdown on an already weak loan). Its mark dropped from 75 to
 52 in 2026Q1, among the largest 1% of falls that quarter, and the loan went on non-accrual in

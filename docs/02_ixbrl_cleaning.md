@@ -2,7 +2,7 @@
 
 Step 6 of the pipeline (README): rule-based cleaning of the parsed iXBRL positions
 (`data/parsed/ixbrl_clean.csv`) into `data/cleaned/ixbrl_cleaned_out.csv`, the panel that step 7
-enriches (`6_final_dataset.md`). It covers interest rates and spreads, currencies, dollar-value
+enriches (`03_final_dataset.md`). It covers interest rates and spreads, currencies, dollar-value
 scale errors and base-rate estimates.
 
 The logic is split into two parts:
@@ -92,7 +92,7 @@ a modified copy. All of them are vectorised (no row-wise `apply`).
   normalization is anchored on a known-good field). Rows without a usable principal (equity
   reported by share count) are left unchanged. Uncorrected, a handful of ~1000x positions could
   swing a quarter's index return on their own through their overstated weight
-  (`4_index_construction.md`).
+  (`04_index_construction.md`).
 - `cap_equity_unit_principal` — an equity position (identifier names preferred, equity, units,
   warrants, common, shares or membership) whose principal exceeds 100x cost is reporting a unit
   count, not a face amount: principal is set to cost (`|equity_units_capped`). 24 rows on the

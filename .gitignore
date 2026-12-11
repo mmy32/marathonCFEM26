@@ -6,3 +6,5 @@ claude_api_key.txt
 # local only
 .claude/
 .vscode/
+# the virtual environment of the README's step 1
+.venv/

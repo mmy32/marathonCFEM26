@@ -2,7 +2,7 @@
 
 ## Overview
 
-The warning signs (`12_risk_monitor.md`) and the scorecard's signs (`14_early_warning_model.md`)
+The warning signs (`07_risk_monitor.md`) and the scorecard's signs (`09_early_warning_model.md`)
 are defined per loan (tranche), not per borrower, and count each manager family as one holder. Two shared modules in `src/1_data_processing/`
 supply that:
 
@@ -13,9 +13,9 @@ supply that:
 | `src/4_val_dispersion/val_dispersion.py` | `tranche_dispersion(tr)`: V1, V2, V4 on those tranches |
 
 They are used by the warning signs and the borrower-quarter panel in the risk monitor
-(`12_risk_monitor.md`, `13_distress_event_study.md`: crowding, disagreement on value, PIK) and
-by crowding (`7_concentration_crowding.md`) and the early-warning model
-(`14_early_warning_model.md`). The return index (`4_index_construction.md`) uses its own
+(`07_risk_monitor.md`, `08_case_studies.md`: crowding, disagreement on value, PIK) and
+by crowding (`05_concentration_crowding.md`) and the early-warning model
+(`09_early_warning_model.md`). The return index (`04_index_construction.md`) uses its own
 borrower + seniority positions.
 
 Tests: `python tests/test_tranches.py`.
@@ -64,7 +64,7 @@ Tranches are told apart by their terms, never by `investment_identifier` text:
 | Maturity | `InvestmentMaturityDate` | 99.4% (`maturity_source`: 38% tagged in XBRL, the rest read from the HTML schedule) |
 
 76 of 190 BDCs, including the largest, never tag maturity in XBRL but show it in their HTML
-schedule of investments. `maturity_html.py` reads it from there (see `6_final_dataset.md`,
+schedule of investments. `maturity_html.py` reads it from there (see `03_final_dataset.md`,
 step 6); before that, maturity covered 38% of debt rows and most matches rested on spread
 alone. The matching still works without maturity and records how confident each match is.
 Hiding maturity for the BDCs that tag it showed what spread-only matching costs: precision
@@ -105,7 +105,7 @@ syndicate into three.
    and par size breaks ties, so a small new rescue loan starts its own chain instead of taking
    over the term loan's. 282,749 tranche-quarters form 53,681 chains. Across BDCs, 99.2% of
    tranches match at tier 1; for BDCs that do not tag maturities, the dates filled from the HTML
-   schedules (`6_final_dataset.md`) make that possible.
+   schedules (`03_final_dataset.md`) make that possible.
 4. **Across BDCs** (`match_tranches_across_bdcs`): the same quarter's tranches of one borrower
    are clustered, per known lien group:
 
@@ -143,7 +143,7 @@ from 2026Q1 with P3 = True, and the two are never merged across BDCs.
   rule-3 links, which fits amendments but should be checked with a rule 1-3 subsample.
 - **Cost write-downs are not priced** (`price_ok` needs cost >= 80% of par), so a loan whose
   cost was written down drops out of dispersion. Write-downs are counted from the raw schedule
-  rows instead, as a term change (`14_early_warning_model.md`, section 2).
+  rows instead, as a term change (`09_early_warning_model.md`, section 2).
 - **Currency.** About 0.4% of debt rows have FV / par above 1.2, some from par left in local
   currency (e.g. Crescent's AUD loan to Vermont AUS). Family prices above 1.2 are dropped
   (`MAX_PRICE`); the cause sits in the cleaning step.

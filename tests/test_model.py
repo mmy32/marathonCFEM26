@@ -1,5 +1,5 @@
 """
-Tests for the early-warning scorecard (src/9_prediction): the borrower-quarter panel (same-loan price
+Tests for the early-warning scorecard (src/7_prediction): the borrower-quarter panel (same-loan price
 changes, credit events within two quarters: non-accrual, with term changes counted beside them,
 unlabelled exits in four buckets, sample rules), term changes and loan exits (credit_events.py), filing dates, and
 the estimation helpers (clustered standard errors, no look-ahead, deciles, realized against

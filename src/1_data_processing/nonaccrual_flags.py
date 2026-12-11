@@ -1,6 +1,6 @@
 """Row-level non-accrual flag from the scanned XBRL footnotes: 1 if the row's context links to a footnote
 saying the investment is on non-accrual, 0 if not (status known), blank if the filing has no non-accrual
-footnote in its XBRL. Rules in docs/6_final_dataset.md."""
+footnote in its XBRL. Rules in docs/03_final_dataset.md."""
 from __future__ import annotations
 
 import re
