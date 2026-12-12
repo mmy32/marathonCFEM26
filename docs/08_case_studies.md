@@ -19,10 +19,11 @@ Code: `src/6_risk_monitor/distress_event_study.py`. Reads only `FINAL_DATASET.cs
   `data/reference/case_studies.csv` (WebPT, BVI Medical, Medallia, LogRhythm, Premier Imaging,
   Athletico Management, First Brands Group) it writes `<name>_quarterly.csv` (signal path by
   quarter), `<name>_lenders.csv` (each BDC's family, type, par, its mark, the loan's weight in
-  its book, PIK rate and non-accrual). For the three cases the final report shows lender by lender
-  (WebPT, BVI Medical and LogRhythm, `charts.REPORT_CASES`) it also draws `<name>_marks.png`; the
-  final presentation's charts of the other four are drawn from their quarterly files by
-  `scripts/run_presentation_charts.py`. The reference file says why and when each case was added;
+  its book, PIK rate and non-accrual). For the six cases the final report shows lender by lender
+  (Medallia, First Brands Group and Premier Imaging in Section 8; WebPT, BVI Medical and LogRhythm in
+  Appendix B; `charts.REPORT_CASES`) it also draws `<name>_marks.png`, Medallia's with a par-weighted
+  average across its lenders; the final presentation's case charts (Medallia, Athletico, First Brands
+  and Premier Imaging) are drawn from their quarterly files by `scripts/run_presentation_charts.py`. The reference file says why and when each case was added;
   add a row to it to add a case.
 - A lender's mark uses only the rows the model would price (`tranches.price_rule`; `fv_px` and
   `par_px` in the lender files), so undrawn commitments, which have par but no cost, do not lower

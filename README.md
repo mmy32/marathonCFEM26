@@ -11,7 +11,7 @@ the code, documentation and outputs behind every result in them.
 ## Start here
 
 1. **Read the results** in [`deliverables/`](deliverables/):
-   - `1_Final_Report.pdf`: the full write-up (44 pages);
+   - `1_Final_Report.pdf`: the full write-up (49 pages);
    - `2_Final_Presentation.pdf`: the final presentation, with its appendix (47 pages);
    - `3_Poster.pdf`: the poster.
 2. **Find where any figure, table or number comes from** in

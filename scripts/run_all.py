@@ -3,7 +3,7 @@
 chart and table in outputs/ behind the final report, presentation and poster (about 75 minutes).
 Each step is a script that can also be run on its own (README.md lists them with what they need).
 A step whose inputs are missing is skipped with a note: plot_data_coverage.py needs the parsed
-filings (data/ixbrl/combined/wide_all.csv, 1.5 GB), which are not shared. Stops at the first step
+filings (data/ixbrl/combined/wide_all.csv, 1.8 GB), which are in the optional pipeline-data zip. Stops at the first step
 that fails.
 
 usage: python scripts/run_all.py              every step

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Case studies: the quarterly signal path and lender detail for each borrower in
-data/reference/case_studies.csv, the lender-marks chart of the three the final report shows that way
-(charts.REPORT_CASES; scripts/run_presentation_charts.py draws the others from the quarterly paths)
-and Medallia's chart for the poster. Reads FINAL_DATASET.csv; writes case_studies/ to
+data/reference/case_studies.csv, the lender-marks chart of the six the final report shows that way
+(charts.REPORT_CASES; scripts/run_presentation_charts.py draws the presentation's case charts from the
+quarterly paths) and Medallia's chart for the poster. Reads FINAL_DATASET.csv; writes case_studies/ to
 outputs/risk_monitor/distress/. About 3 minutes."""
 from __future__ import annotations
 
