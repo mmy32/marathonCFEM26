@@ -1,6 +1,6 @@
 """Shared chart style (light theme, recessive grid) and the case-study charts of each lender family's
-mark on one borrower by quarter: the final report's three lender-level cases (case_marks), and Medallia
-with a par-weighted average at its size on the poster (case_marks_poster)."""
+mark on one borrower by quarter: the final report's lender-level cases (case_marks; Medallia's with a
+par-weighted average), and Medallia at its size on the poster (case_marks_poster)."""
 from __future__ import annotations
 
 import matplotlib
@@ -28,15 +28,19 @@ def _style(ax, title, ylabel):
 
 CASE_COLORS = [BLUE, "#1baf7a", "#eda100", "#6250d6", "#e87ba4", "#008300"]
 # The case studies whose lender-marks chart (case_marks) is in the final report, with their names as
-# written; the other cases' charts are drawn in the presentation's style by
-# scripts/run_presentation_charts.py.
-REPORT_CASES = {"WEBPT": "WebPT", "BVI MEDICAL": "BVI Medical", "LOGRHYTHM": "LogRhythm"}
-# Borrowers drawn on the poster with a par-weighted average across the lender families shown: the
-# families become faded lines and the average is the bold orange line.
+# written: Medallia, First Brands and Premier Imaging in Section 8 (next to their charts in the
+# presentation's style, drawn by scripts/run_presentation_charts.py), the others in Appendix B.
+REPORT_CASES = {"MEDALLIA": "Medallia", "FIRST BRANDS GROUP": "First Brands Group", "PREMIER IMAGING": "Premier Imaging",
+                "WEBPT": "WebPT", "BVI MEDICAL": "BVI Medical", "LOGRHYTHM": "LogRhythm"}
+# Borrowers drawn with a par-weighted average across the lender families shown, in the report and on
+# the poster: the families become faded lines and the average is the bold orange line.
 CASE_AVERAGE = {"MEDALLIA"}
 # Families left out of a case chart because they hold a different loan. Ares holds a subordinated
 # loan to WebPT. It filed it under another name before 2026Q2, so it would look like a new lender.
 CASE_SKIP = {"WEBPT": {"Ares"}}
+# Borrowers whose charted families hold different loans, so the chart does not say "same loan":
+# First Brands' hold different mixes of first and second liens.
+CASE_MIXED = {"FIRST BRANDS GROUP"}
 # Case studies on the poster: also drawn at the poster's size by case_marks_poster, whose legend
 # uses these shorter family names.
 POSTER_CASES = {"MEDALLIA"}
@@ -92,22 +96,37 @@ def _case_average(g: pd.DataFrame, fams: list) -> pd.DataFrame:
 def case_marks(lenders: pd.DataFrame, borrower: str, path, start: str = "2024Q4", max_families: int = 6):
     """One borrower's mark (fair value / par, par-weighted) at each lender family by quarter
     (the families of _case_families). The family with the lowest latest mark is drawn in orange;
-    quarters on non-accrual get a hollow marker."""
+    quarters on non-accrual get a hollow marker.
+    For a borrower in CASE_AVERAGE the families are faded and the par-weighted average across them
+    is drawn in orange instead (families that left before the latest quarter, e.g. Apollo for
+    Medallia, are in neither)."""
     g, fams, qs, low = _case_families(lenders, borrower, start, max_families)
+    average = borrower.upper() in CASE_AVERAGE
+    if average:   # no family is singled out (same order, own colour); the average takes the orange
+        low = None
     fig, ax = plt.subplots(figsize=(8, 4.4), facecolor=SURFACE)
     _style(ax, "", "Value per 100 of loan (fair value / par)")
     x = {q: i for i, q in enumerate(qs)}
     ends = []
+    alpha = 0.45 if average else 1.0
     for i, fam in enumerate(fams):
         s = g[g["family"] == fam].sort_values("cal_q")
         c = ORANGE if fam == low else CASE_COLORS[i % len(CASE_COLORS)]
         xs = [x[q] for q in s["cal_q"]]
-        ax.plot(xs, s["mark"], color=c, linewidth=2.6 if fam == low else 1.8, marker="o", markersize=5, zorder=3)
+        ax.plot(xs, s["mark"], color=c, linewidth=2.6 if fam == low else 1.8, marker="o", markersize=5, zorder=3,
+                alpha=alpha)
         na = s[s["na"] == 1]
-        ax.scatter([x[q] for q in na["cal_q"]], na["mark"], s=110, facecolor=SURFACE, edgecolor=c, linewidth=2, zorder=4)
+        ax.scatter([x[q] for q in na["cal_q"]], na["mark"], s=110, facecolor=SURFACE, edgecolor=c, linewidth=2, zorder=4,
+                   alpha=alpha)
         name = fam if len(fam) <= 18 else fam[:17].rstrip() + "…"
         ends.append((xs[-1], s["mark"].iloc[-1], f"{name} {s['mark'].iloc[-1]:.0f}  (${s['par'].iloc[-1] / 1e6:,.0f}M)",
                      fam == low, c))
+    if average:
+        a = _case_average(g, fams)
+        xs = [x[q] for q in a["cal_q"]]
+        ax.plot(xs, a["mark"], color=ORANGE, linewidth=3.4, marker="o", markersize=8, zorder=5)
+        ends.append((xs[-1], a["mark"].iloc[-1],
+                     f"Weighted average {a['mark'].iloc[-1]:.0f}  (${a['par'].iloc[-1] / 1e6:,.0f}M)", True, ORANGE))
     lo, hi = ax.get_ylim()
     ys = _spread([e[1] for e in ends], gap=(hi - lo) * 0.06)
     # Each label gets a key in its line's colour and a leader line in that colour from the line's end,
@@ -123,12 +142,19 @@ def case_marks(lenders: pd.DataFrame, borrower: str, path, start: str = "2024Q4"
     for sp in ("left", "bottom"):
         ax.spines[sp].set_visible(False)
     title = REPORT_CASES.get(borrower.upper(), borrower.title())
-    subtitle = "same loan, different values" if len(fams) > 1 else "value of its loan"
+    if average:
+        subtitle = "par-weighted value of its loan"
+    else:
+        subtitle = ("each lender's average mark" if borrower.upper() in CASE_MIXED else
+                    "same loan, different values" if len(fams) > 1 else "value of its loan")
     fig.text(0.02, 0.965, f"{title}: {subtitle}", ha="left", va="top", fontsize=13, color=INK, weight="bold")
     note = (f"Hollow circle = lender has stopped counting the interest as income (non-accrual). "
             f"Label: latest value (par held, {qs[-1]}).")
+    if average:
+        note = (f"Faded lines = individual lender families. Hollow circle = lender has stopped counting the interest "
+                f"as income (non-accrual).\nLabel: latest value (par held, {qs[-1]}).")
     fig.text(0.02, 0.02, note, ha="left", va="bottom", fontsize=7.5, color=MUTED)
-    fig.subplots_adjust(left=0.1, right=0.97, top=0.86, bottom=0.12)
+    fig.subplots_adjust(left=0.1, right=0.97, top=0.86, bottom=0.14 if average else 0.12)
     fig.savefig(path, dpi=200, facecolor=SURFACE)
     plt.close(fig)
 
